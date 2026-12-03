@@ -22,7 +22,7 @@ export const MOVES = {
   },
   enchufla: {
     id: 'enchufla', name: 'ENCHUFLA', say: '¡Enchufla!', bars: [ENCHUFLA, DAME_AFTER_ENCHUFLA],
-    keys: '←↓→·→↓←·',
+    keys: '→↓←·←↓→·',
     blurb: 'She turns under his arm and they swap places, then he walks on to the girl on his right for a dame. Everyone has a new partner.',
   },
   doble: {
@@ -47,7 +47,7 @@ export const MOVES = {
   },
   pelota1: {
     id: 'pelota1', name: 'PELOTA UNO', say: '¡Pelota uno!', bars: [PELOTA_1, DAME_AFTER_ENCHUFLA],
-    keys: '←↓→·→↓*·', // the enchufla's, with the clap on 7
+    keys: '→↓←·←↓*·', // the enchufla's, with the clap on 7
     blurb: 'An enchufla, and everyone claps on 7 on the way to the new partner. Then the dame. Everyone has a new partner.',
   },
   pelota2: {
