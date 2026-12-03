@@ -1,13 +1,13 @@
 # Rueda
 
-An arcade rueda de casino game by Ivo Elbert. `guapea/` has the moves library, the whole rueda dancing each call, and the first prototype of the game: a rhythm and memory game where you dance the caller's moves with arrow keys and Space on their counts, in a rueda (`guapea/game.js`) or in class with the profe (`guapea/school.js`). Build the game in the steps Ivo agrees to; the "new!" badges for moves you've seen, unlocking levels and which calls usually follow which come when he asks.
+An arcade rueda de casino game by Ivo Elbert. `guapea/` is the game, a rhythm and memory game where you dance the caller's moves with arrow keys and Space on their counts: a title, your dancer, class with the profe (`guapea/school.js`) and the rueda (`guapea/game.js`), screen by screen in `guapea/screens.js`. The same page with `?library` is the moves library, the whole rueda dancing each call, where the moves are built and tried out. Build the game in the steps Ivo agrees to; the "new!" badges for moves you've seen, unlocking levels and which calls usually follow which come when he asks.
 
 ## Working with Ivo
 
 - Ivo describes each move count by count: who goes where on 1-2-3 and 5-6-7, which hands, which way each one faces. His description is the source of truth, over videos and web sources. Ask focused questions before building anything his description leaves open, such as which way a turn goes, how long it takes, or what the hands do. He likes answering them.
 - Fluid beats literal. Moves flow through the 4 and the 8 without pausing unless he says so, and his timings are a guide. "It should feel like dancing" is the usual note.
 - Directions: at the start of a move he faces North and she faces him (South). In arriba he faces South. A turn to someone's left is counterclockwise seen from above.
-- He tests on the live site, https://ivoelbert.github.io/rueda/guapea/, on his computer, and does no setup. He doesn't need screenshots or videos.
+- He tests on the live site on his computer, and does no setup: the game at https://ivoelbert.github.io/rueda/guapea/ and the moves library at https://ivoelbert.github.io/rueda/guapea/?library. He doesn't need screenshots or videos.
 - Deliver every change by committing to `main` and pushing; GitHub Pages deploys it in about a minute. Then check the deployed `guapea/` files match the local ones, and tell him where to find the move: its key in the list and a `?call=` URL that jumps to it.
 - Keep replies short: what changed, how to try it, and at most one question.
 

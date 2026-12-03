@@ -5,10 +5,11 @@
 // pressed between them or on a count with nothing to press. Keys pressed in
 // the guapea between moves don't count.
 //
-// Two ways to play: a rueda (startRueda), where the caller calls the level's
+// Two ways to dance: a rueda (startRueda), where the caller calls the level's
 // moves and you get a score at the end, its keys shown over the count strip
 // (K hides them); and the class (school.js), where the teacher calls one
-// move at a time (teach) to show it to you and have you dance it.
+// move at a time (teach) to show it to you and have you dance it. The
+// screens around them are in screens.js.
 
 import { OUTLINE } from './body.js';
 import { centerText, drawText, textWidth } from './font.js';
@@ -186,5 +187,5 @@ export function drawResults(ctx) {
     drawText(ctx, MOVES[c.id].name, x0 + 24, yy, CREAM, 1, OUTLINE);
     drawText(ctx, mark, x0 + w - 24 - textWidth(mark), yy, c.ok ? '#a8e878' : '#ff7a6a', 1, OUTLINE);
   });
-  centerText(ctx, 'R: AGAIN · C: CLASS · ESC: BACK', y0 + h - 12, '#c0a888', 1, OUTLINE);
+  centerText(ctx, 'SPACE: GO ON · R: AGAIN', y0 + h - 12, '#c0a888', 1, OUTLINE);
 }

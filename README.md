@@ -4,9 +4,22 @@ An arcade rueda de casino game.
 
 ## The game
 
-`guapea/` is an isometric pixel rueda that dances the guapea in unison, tuned for feel rather than accuracy. It's live at https://ivoelbert.github.io/rueda/guapea/, and the site's root page opens it.
+`guapea/` is an isometric pixel rueda de casino, tuned for feel rather than accuracy, and a rhythm and memory game in it: you're a dancer learning the rueda. It's live at https://ivoelbert.github.io/rueda/guapea/, and the site's root page opens it.
 
-The moves library on the left lists the calls. Pick one and press Space (or tap the game): the whole rueda dances it from the next 1, then goes back to the guapea, or for a call such as Arriba keeps doing what the call leads to until the next one. As in a real rueda, call on 5: a move prepares on the 7 and 8 before its 1, so a call made on 7 or 8 waits for the 1 after. A second call can be queued while a move is running; during a longer move it waits for the move to end. The list shows only the moves that can be called next, under "Guapea – available moves", "Arriba – available moves" or "Adentro y afuera – available moves".
+- **Title**: SPACE goes on. The first time it takes you to your dancer; after that to the menu, and N starts a new game.
+- **Your dancer**: lead or follow, and how you look (skin, hair, shirt, pants and hat, or dress and flower). ▲ ▼ picks a row, ◄ ► changes it, SPACE goes on.
+- **The class**: four couples in a studio, with the profe across the circle from you. Everyone stands waiting while he talks, in a speech bubble; SPACE goes on. He tells you what a rueda is, calls "¡Música, maestro!" and the band starts, then he shows you the counts and teaches you the beginner moves one at a time. For each one he calls it on the 5 and the class dances it while its keys light up over the count strip as they play; then you dance it with its keys showing, then from memory. Miss and he shows it to you again. Once you know all three, he takes you to a rueda. Later classes ask you which move to practice (▲ ▼, SPACE).
+- **The rueda**, at the plaza: a Beginner rueda. SPACE and the band starts; the caller calls six moves, from dame, enchufla and pelota uno, each on the 5 of a guapea bar. Dance each one from its 1 with its keys: an arrow or SPACE (a clap) on its counts. They show over the count strip; K hides them. A key counts within 0.15 s of its count, about halfway to the next at full speed; a move is right when every key is on its count and nothing extra is pressed while it lasts. Keys pressed in the guapea between moves don't count. The score comes at the end: SPACE goes to the menu, R dances again.
+- **The menu**: dance a rueda (once you've learned its moves in class, with your best score), go to class, or change your dancer.
+- Esc leaves the class or the rueda for the menu, and the menu for the title. M mutes.
+- Your dancer, the moves you've learned and your best rueda are kept in the browser (localStorage), so the game goes on where you left it.
+- A move's keys are its `keys` in `guapea/moves.js`.
+
+## The moves library
+
+https://ivoelbert.github.io/rueda/guapea/?library is the moves library, for trying the moves out. Its URL options below open it too.
+
+The list on the left has the calls. Pick one and press Space (or tap the game): the whole rueda dances it from the next 1, then goes back to the guapea, or for a call such as Arriba keeps doing what the call leads to until the next one. As in a real rueda, call on 5: a move prepares on the 7 and 8 before its 1, so a call made on 7 or 8 waits for the 1 after. A second call can be queued while a move is running; during a longer move it waits for the move to end. The list shows only the moves that can be called next, under "Guapea – available moves", "Arriba – available moves" or "Adentro y afuera – available moves".
 
 From the guapea, each ending with everyone on a new partner:
 
@@ -44,27 +57,17 @@ The comment above each figure in `guapea/figures/` says what happens on every co
 - The tune panel's sliders (tempo, bounce, straight legs, hips, step size, arm swing, styling, timing, springiness, looseness, couples) are saved in the URL, so a tuned version can be shared as a link.
 - URL options: `?beat=N` freezes the clock at a beat (count 1 is beat 0). `?call=enchufla` queues a move from the second measure (beat 8); a list dances one call after another, each from the measure after `@` or right after the one before, so `?call=arriba,adentro@3,exhibo@5,dilequeno@7` walks arriba, goes in and out from beat 24, has la exhibo on beats 40-47 and the dile que no on beats 56-63. The ids are the keys of `MOVES` in `guapea/moves.js`; `arriba2` and `tarrito2` are those calls out of adentro y afuera, and `exhibo2` is la exhibo out of arriba. `?play=1` skips the title, `?role=follow`, `?move=enchufla` selects a move.
 
-## The class
-
-The game starts at the dance school. Press C (or ▶ GO TO CLASS above the list): a class of four couples in a studio, with the profe, the teacher, across the circle from you. He tells you what a rueda is and shows you the counts, then teaches you the beginner moves one at a time. For each one he calls it on the 5 and the class dances it while its keys light up over the count strip as they play; then you dance it with its keys showing, then from memory. Miss and he shows it to you again. Once you know all three, he sends you to a rueda at the plaza. Back in class, you pick a move from the list to practice.
-
-- Keys in class: Space = go on when the profe talks, arrows and Space = dance when it's your turn, ▲ ▼ or the numbers = pick a move when he asks, R = go dance a rueda, Esc = leave the class.
-- What you've learned lasts until the page reloads.
-
-## Dancing a rueda
-
-The first prototype of the game. Press R (or ▶ DANCE A RUEDA above the list) and you're one of the dancers in a Beginner rueda: the caller calls six moves, from dame, enchufla and pelota uno, each on the 5 of a guapea bar. Dance each one from its 1 with its keys: an arrow or Space (a clap) on its counts. The keys show over the count strip, and the list shows each move's keys too. A key counts within 0.15 s of its count, about halfway to the next at full speed; a move is right when every key is on its count and nothing extra is pressed while it lasts. Keys pressed in the guapea between moves don't count. The score comes at the end.
-
-- Keys while dancing: arrows and Space = dance, K = hide or show the keys, Esc = stop, R = dance again at the end. M, S and T work as usual.
-- A move's keys are its `keys` in `guapea/moves.js`, and `guapea/game.js` runs the rueda: the level, the calls, judging the keys, and drawing them. The class uses it too, for the moves the profe calls.
-
 ## Code
 
 `guapea/` is plain ES modules served as static files, with no build step.
 
-- `main.js`: the frame loop, drawing the frame, the HUD, the moves list, the keyboard, the tune panel, and `window.rueda` for the tools.
-- `game.js`: the rueda game: the level, the caller, judging your keys, and the keys and score on screen.
+- `main.js`: the frame loop, drawing the dancers, the HUD of the dancing (the counts, the calls, the keys), the keyboard, the tune panel, and `window.rueda` for the tools.
+- `stage.js`: what the game and the library share: which of the two the page is, the band and the beat clock (which holds on the 8 while the band is quiet), the scene (the plaza or the studio), the caller's voice and you.
+- `screens.js`: the game, screen by screen: the title, your dancer, the menu, the class and the rueda.
+- `profile.js`: your dancer and how far you've got, kept in localStorage.
+- `game.js`: dancing with the keys: the level, the caller, judging your keys, and the keys and score on screen, for the rueda and the class.
 - `school.js`: the class: what the profe says and when he calls which move, and his speech bubble.
+- `library.js`: the moves library: its title, the list, and calling the picked move.
 - `moves.js`: the moves library. Each move has its name, its call, its bars, the blurb shown in the list, its keys in the game, and where it can be called from (`from`) and what it leads to (`loop`, `to`).
 - `figures/`: the bars the moves are made of, one figure per bar, by family: `guapea.js` (the guapea, dame, enchufla, doble and pelotas uno to tres), `two-hands.js` (exhíbela, sombrero, dile que no, setenta, setenta corrido, uno), `pelota.js`, `shines.js` (mambo, pelota de 4) and `arriba.js` (dile que si, arriba, the tarritos, adentro y afuera, la exhibo). A figure gives the lead and the follow a path round the circle and footsteps; the formats are explained above `GUAPEA`.
 - `timeline.js`: the calls, which figure dances in which measure, and what the rueda does between moves.

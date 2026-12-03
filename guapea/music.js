@@ -30,6 +30,7 @@ export class Music {
     this.anchorTime = performance.now() / 1000;
     this.anchorBeat = -2;
     this.nextEighth = 0;
+    this.playing = false;
   }
 
   // ---------------------------------------------------------- the clock
@@ -50,14 +51,14 @@ export class Music {
     this.bpm = bpm;
   }
 
-  // Audio can only start from a key press or a click.
-  start() {
+  // Audio can only start from a key press or a click: unlock() it then, and
+  // the band plays when play() says, from that beat.
+  unlock() {
     if (this.ctx) return;
     const b = this.beat();
     this.ctx = new AudioContext();
     this.anchorTime = this.ctx.currentTime + 0.05;
     this.anchorBeat = b;
-    this.nextEighth = Math.ceil(b * 2);
     const comp = this.ctx.createDynamicsCompressor();
     comp.threshold.value = -16;
     comp.ratio.value = 4;
@@ -78,9 +79,18 @@ export class Music {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     setInterval(() => this.schedule(), 25);
   }
+  play(b = this.beat()) {
+    this.unlock();
+    this.anchorTime = this.ctx.currentTime + 0.05;
+    this.anchorBeat = b;
+    this.nextEighth = Math.ceil(b * 2);
+    this.playing = true;
+  }
+  stop() { this.playing = false; }
 
   // Plays the eighths coming up in the next 0.15 s.
   schedule() {
+    if (!this.playing) return;
     const ahead = this.ctx.currentTime + 0.15;
     while (this.timeOf(this.nextEighth / 2) < ahead) {
       const e = this.nextEighth, t = this.timeOf(e / 2);
@@ -218,6 +228,7 @@ export class Music {
     switch (kind) {
       case 'select': arp([84], 0, 0.05, 0.1); break;
       case 'key': arp([91], 0, 0.04, 0.12); break; // a key in the class's demo, on its count
+      case 'talk': this.osc('square', 330 + Math.random() * 60, t, 0.025, this.env(t, 0.035, 0.025)); break; // the profe typing out what he says
       case 'perfect': arp([84, 88, 91, 96], 0.045, 0.06); break;
       case 'nope': {
         const o = this.osc('sawtooth', 220, t, 0.24, this.gate(t, 0.14, 0.22));
