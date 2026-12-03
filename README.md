@@ -8,12 +8,20 @@ An arcade rueda de casino game.
 
 - **Title**: SPACE goes on. The first time it takes you to your dancer; after that to the menu, and N starts a new game.
 - **Your dancer**: lead or follow, and how you look (skin, hair, shirt, pants and hat, or dress and flower). ▲ ▼ picks a row, ◄ ► changes it, SPACE goes on.
-- **The class**: four couples in a studio, with the profe across the circle from you. Everyone stands waiting while he talks, in a speech bubble; SPACE goes on. He tells you what a rueda is, calls "¡Música, maestro!" and the band starts, then he shows you the counts and teaches you the beginner moves one at a time. For each one he calls it on the 5 and the class dances it while its keys light up over the count strip as they play; then you dance it with its keys showing, then from memory. Miss and he shows it to you again. Once you know all three, he takes you to a rueda. Later classes ask you which move to practice (▲ ▼, SPACE).
-- **The rueda**, at the plaza: a Beginner rueda. SPACE and the band starts; the caller calls six moves, from dame, enchufla and pelota uno, each on the 5 of a guapea bar. Dance each one from its 1 with its keys, an arrow or SPACE (a clap) on its counts, from memory: as in a real rueda, its keys don't show, only what you press, green if it was right and red if not. A key counts within 0.15 s of its count, about halfway to the next at full speed; a move is right when every key is on its count and nothing extra is pressed while it lasts. Keys pressed in the guapea between moves don't count. The score comes at the end: SPACE goes to the menu, R dances again.
-- **The menu**: dance a rueda (once you've learned its moves in class, with your best score), go to class, or change your dancer.
+- **The class**: four couples in a studio, with the profe across the circle from you. Everyone stands waiting while he talks, in a speech bubble; SPACE goes on. He tells you what a rueda is, calls "¡Música, maestro!" and the band starts, then he shows you the counts and teaches you the beginner moves one at a time. For each one he calls it on the 5 and the class dances it while its keys light up over the count strip as they play; then you dance it with its keys showing, then from memory. Miss and he shows it to you again. Once you know all three, he takes you to a rueda. Later classes ask you which move to practice or learn (▲ ▼, SPACE): the moves you've learned and the ones you've seen called in a rueda, those still to learn with a NEW! badge.
+- **The rueda**, at the plaza. First you pick one (▲ ▼): Beginner, Easy, Intermediate or Advanced, each with your best score. A perfect rueda opens the next one. Each adds moves to the ones before and calls more of them:
+  - Beginner: dame, enchufla, pelota uno. 6 calls.
+  - Easy: pelota dos, pelota tres, doble play con mambo. 8 calls.
+  - Intermediate: sombrero, enchufla doble, pelota de 4, festival pelota. 10 calls.
+  - Advanced: setenta, setenta corrido, uno, pelota. 12 calls.
+
+  The caller calls random moves from the rueda's, never the same one twice in a row, with every move it adds at least once. A move you haven't learned is a certain miss: it shows up in class as new, to learn there.
+
+  SPACE and the band starts; the caller calls each move on the 5 of a guapea bar. Dance each one from its 1 with its keys, an arrow or SPACE (a clap) on its counts, from memory: as in a real rueda, its keys don't show, only what you press, green if it was right and red if not. A key counts within 0.15 s of its count, about halfway to the next at full speed; a move is right when every key is on its count and nothing extra is pressed while it lasts. Keys pressed in the guapea between moves don't count. The score comes at the end, with the rueda it opened and the moves you've still to learn: SPACE goes to the menu, R dances the same rueda again.
+- **The menu**: dance a rueda (once you've learned the beginner moves in class), go to class (it says when there are new moves to learn), or change your dancer.
 - Esc leaves the class or the rueda for the menu, and the menu for the title. M mutes.
-- Your dancer, the moves you've learned and your best rueda are kept in the browser (localStorage), so the game goes on where you left it.
-- A move's keys are its `keys` in `guapea/moves.js`.
+- Your dancer, the moves you've learned and seen, and your best score in each rueda are kept in the browser (localStorage), so the game goes on where you left it.
+- A move's keys are its `keys` in `guapea/moves.js`; the ruedas are `LEVELS` in `guapea/game.js`.
 - `?lang=es` plays it in Spanish: https://ivoelbert.github.io/rueda/guapea/?lang=es (the site's root page passes it on). Every text the game shows goes through `tr(english, spanish)` in `guapea/lang.js`; the moves library stays in English.
 
 ## The moves library
@@ -67,7 +75,7 @@ The comment above each figure in `guapea/figures/` says what happens on every co
 - `screens.js`: the game, screen by screen: the title, your dancer, the menu, the class and the rueda.
 - `profile.js`: your dancer and how far you've got, kept in localStorage.
 - `lang.js`: English or Spanish (`?lang=es`), and `tr()`, which every text the game shows goes through.
-- `game.js`: dancing with the keys: the level, the caller, judging your keys, and the keys and score on screen, for the rueda and the class.
+- `game.js`: dancing with the keys: the ruedas (levels), the caller, judging your keys, and the keys and score on screen, for the rueda and the class.
 - `school.js`: the class: what the profe says and when he calls which move, and his speech bubble.
 - `library.js`: the moves library: its title, the list, and calling the picked move.
 - `moves.js`: the moves library. Each move has its name, its call, its bars, the blurb shown in the list, its keys in the game, and where it can be called from (`from`) and what it leads to (`loop`, `to`).

@@ -4,31 +4,38 @@
 // you dance; around that the dancers hold still, waiting for it.
 //
 // The first time, the title takes you to your dancer, then to your first
-// class, then to a rueda; after that, to the menu. Your dancer and how far
-// you've got are in profile.js.
+// class, then to a rueda; after that, to the menu. The ruedas (LEVELS in
+// game.js) open one at a time, each with a perfect one of the one before.
+// A move the caller calls that you don't know shows up as new in class.
+// Your dancer and how far you've got are in profile.js.
 
 import { OUTLINE } from './body.js';
 import { drawDancer, spr } from './draw.js';
-import { centerText, drawText } from './font.js';
+import { centerText, drawText, textWidth } from './font.js';
 import { tr } from './lang.js';
-import { KEY, LEVEL, pressKey, run, score, startClass, startRueda, stopRueda } from './game.js';
+import { KEY, LEVELS, pressKey, run, score, startClass, startRueda, stopRueda } from './game.js';
 import { H, W, mod, proj, v3 } from './math.js';
 import { MOVES } from './moves.js';
 import { CREAM, GOLD } from './plaza.js';
-import { LOOKS, lookOf, profile, reset, save, saved } from './profile.js';
+import { LOOKS, isNew, lookOf, profile, reset, save, saved } from './profile.js';
 import { advance, dancing, drawLesson, drawMarks, lesson, profe, said, startLesson, stopLesson, talking } from './school.js';
 import { beatNow, music, player, rebuild, setScene, startMusic, state, stopMusic, unlockAudio } from './stage.js';
 
 // title, dancer, menu, class or rueda; row, the row or item picked on the
-// dancer screen and the menu; pick, the move picked in class.
+// dancer screen and the menu, and the rueda picked; pick, the move picked
+// in class.
 let screen = 'title', row = 0, pick = 0;
 export const screenNow = () => screen;
 let startedAt = null; // the beat the rueda started on
-const DIM = '#c0a888';
+const DIM = '#c0a888', OFF = '#7a6a60';
 // Menus animate on the wall clock, since the beat holds still between dances.
 const blink = (ms = 400) => Math.floor(performance.now() / ms) % 2 === 0;
-const PICKABLE = Object.values(MOVES).filter((mv) => mv.keys).map((mv) => mv.id);
-const learnedAll = () => LEVEL.moves.every((id) => profile.learned.includes(id));
+// In class, the moves you've learned and the ones you've seen.
+const pickable = () => Object.keys(MOVES).filter((id) => profile.learned.includes(id) || profile.seen.includes(id));
+const learnedAll = () => LEVELS[0].moves.every((id) => profile.learned.includes(id));
+// Whether rueda i is open, and the last one that is.
+const opened = (i) => i === 0 || (profile.best[LEVELS[i - 1].id] ?? -1) >= LEVELS[i - 1].calls;
+const lastOpen = () => LEVELS.findLastIndex((_, i) => opened(i));
 const yourDancer = () => tr('YOUR DANCER', profile.role === 'lead' ? 'TU BAILARÍN' : 'TU BAILARINA');
 
 function go(to) {
@@ -38,8 +45,8 @@ function go(to) {
   stopRueda();
   stopMusic();
   setScene(to === 'class' ? 'class' : 'plaza');
-  if (to === 'class') { startClass(); startLesson(); }
-  if (to === 'rueda') startedAt = null;
+  if (to === 'class') { startClass(); startLesson(); pick = Math.max(0, pickable().findIndex(isNew)); }
+  if (to === 'rueda') { startedAt = null; row = lastOpen(); }
   music.sfx('select');
 }
 
@@ -51,17 +58,28 @@ export const screenShows = () => {
   return { label: on ? (screen === 'class' ? tr('CLASS', 'CLASE') : 'RUEDA') : null, name: on && music.playing, marker: on, dance: on && music.playing };
 };
 
-// Each frame: the profe's voice as he types, and your best rueda once one
-// is over.
+// Each frame: the profe's voice as he types; in a rueda, the moves called
+// that you don't know, seen now; and once it's over, your best, and what's
+// new: the next rueda, if this one opened it, and the moves to learn.
 let blipped = 0, best = null;
 export function updateScreens() {
   const n = said();
   if (Math.floor(n / 3) !== Math.floor(blipped / 3) && n - blipped < 3) music.sfx('talk');
   blipped = n;
-  if (run?.kind === 'rueda' && run.over && best !== run) {
-    best = run;
-    profile.best[LEVEL.id] = Math.max(profile.best[LEVEL.id] ?? 0, score());
+  if (run?.kind !== 'rueda') return;
+  const unknown = [...new Set(run.calls.map((c) => c.id))].filter((id) => !profile.learned.includes(id));
+  if (unknown.some((id) => !profile.seen.includes(id))) {
+    profile.seen.push(...unknown.filter((id) => !profile.seen.includes(id)));
     save();
+  }
+  if (run.over && best !== run) {
+    best = run;
+    const was = lastOpen();
+    profile.best[run.level.id] = Math.max(profile.best[run.level.id] ?? 0, score());
+    save();
+    const now = LEVELS[lastOpen()].name, n = unknown.length;
+    if (lastOpen() > was) run.notes.push(tr(`${now} RUEDA UNLOCKED!`, `¡SE ABRIÓ LA RUEDA ${now}!`));
+    if (n) run.notes.push(n === 1 ? tr('A NEW MOVE TO LEARN IN CLASS', 'UNA FIGURA NUEVA PARA LA CLASE') : tr(`${n} NEW MOVES TO LEARN IN CLASS`, `${n} FIGURAS NUEVAS PARA LA CLASE`));
   }
 }
 
@@ -110,20 +128,22 @@ const KEYS = {
     if (k === 'Escape') return go('menu');
     if (KEY[k] && dancing()) return press(k, e);
     if (isGo(k)) {
-      const r = advance(beatNow(), PICKABLE[pick]);
+      const r = advance(beatNow(), pickable()[pick]);
       if (r === 'rueda') go('rueda');
       else if (r) music.sfx('select');
     } else if ((k === 'ArrowUp' || k === 'ArrowDown') && lesson.steps[lesson.i].then === 'pick') {
-      pick = mod(pick + (k === 'ArrowUp' ? -1 : 1), PICKABLE.length);
+      pick = mod(pick + (k === 'ArrowUp' ? -1 : 1), pickable().length);
       music.sfx('select');
     }
   },
   rueda(k, e) {
     if (k === 'Escape') return go('menu');
     if (!run) {
-      if (isGo(k)) { startMusic(); startRueda(beatNow()); startedAt = beatNow(); music.sfx('select'); }
+      if (k === 'ArrowUp' || k === 'ArrowDown') { row = mod(row + (k === 'ArrowUp' ? -1 : 1), LEVELS.length); music.sfx('select'); }
+      else if (isGo(k) && !opened(row)) music.sfx('nope');
+      else if (isGo(k)) { startMusic(); startRueda(beatNow(), LEVELS[row]); startedAt = beatNow(); music.sfx('select'); }
     } else if (run.over) {
-      if (k === 'KeyR') { startRueda(beatNow()); startedAt = beatNow(); music.sfx('select'); }
+      if (k === 'KeyR') { startRueda(beatNow(), run.level); startedAt = beatNow(); music.sfx('select'); }
       else if (isGo(k)) go('menu');
     } else if (KEY[k]) press(k, e);
   },
@@ -134,11 +154,12 @@ function press(k, e) {
   pressKey(KEY[k], music.beat() - ((performance.now() - e.timeStamp) / 1000) * (music.bpm / 60), 60 / music.bpm);
 }
 
+// hot: a sub worth a look, in gold.
 function menuItems() {
-  const top = profile.best[LEVEL.id], best = top === undefined ? '' : tr(` · BEST ${top} OF ${LEVEL.calls}`, ` · RÉCORD ${top} DE ${LEVEL.calls}`);
+  const open = lastOpen() + 1, of = LEVELS.length, n = Object.keys(MOVES).filter(isNew).length;
   return [
-    { to: 'rueda', label: tr('DANCE A RUEDA', 'BAILAR UNA RUEDA'), sub: !learnedAll() ? tr('LEARN ITS MOVES IN CLASS FIRST', 'APRENDÉ SUS FIGURAS EN CLASE') : LEVEL.name + best, locked: !learnedAll() },
-    { to: 'class', label: tr('GO TO CLASS', 'IR A CLASE'), sub: tr('LEARN AND PRACTICE THE MOVES', 'APRENDÉ Y PRACTICÁ LAS FIGURAS') },
+    { to: 'rueda', label: tr('DANCE A RUEDA', 'BAILAR UNA RUEDA'), sub: !learnedAll() ? tr('LEARN ITS MOVES IN CLASS FIRST', 'APRENDÉ SUS FIGURAS EN CLASE') : tr(`${open} OF ${of} RUEDAS OPEN`, `${open} DE ${of} RUEDAS ABIERTAS`), locked: !learnedAll() },
+    { to: 'class', label: tr('GO TO CLASS', 'IR A CLASE'), sub: !n ? tr('LEARN AND PRACTICE THE MOVES', 'APRENDÉ Y PRACTICÁ LAS FIGURAS') : n === 1 ? tr('A NEW MOVE TO LEARN!', '¡UNA FIGURA NUEVA PARA APRENDER!') : tr(`${n} NEW MOVES TO LEARN!`, `¡${n} FIGURAS NUEVAS PARA APRENDER!`), hot: n > 0 },
     { to: 'dancer', label: yourDancer(), sub: tr('CHANGE HOW YOU LOOK', 'CAMBIÁ CÓMO TE VES') },
   ];
 }
@@ -192,8 +213,8 @@ const DRAW = {
     items.forEach((it, i) => {
       const y = y0 + 34 + i * 30, on = i === row;
       if (on) drawText(ctx, '►', x0 + 14, y, GOLD[2], 2, OUTLINE);
-      drawText(ctx, it.label, x0 + 32, y, it.locked ? '#7a6a60' : on ? GOLD[2] : CREAM, 2, OUTLINE);
-      drawText(ctx, it.sub, x0 + 32, y + 16, it.locked ? '#7a6a60' : DIM, 1, OUTLINE);
+      drawText(ctx, it.label, x0 + 32, y, it.locked ? OFF : on ? GOLD[2] : CREAM, 2, OUTLINE);
+      drawText(ctx, it.sub, x0 + 32, y + 16, it.locked ? OFF : it.hot ? GOLD[2] : DIM, 1, OUTLINE);
     });
     centerText(ctx, tr('▲ ▼ PICK · SPACE: GO · ESC: TITLE', '▲ ▼ ELEGIR · ESPACIO: IR · ESC: TÍTULO'), y0 + h + 10, DIM, 1, OUTLINE);
   },
@@ -204,22 +225,35 @@ const DRAW = {
     const pb = profe().pose, ph = proj(v3(pb.head.x, pb.head.y, pb.head.z + 13)), bob = mod(b, 1) < 0.2 ? 1 : 0;
     if (!talking()) drawText(ctx, 'PROFE ▼', Math.round(ph.x) - 17, Math.round(ph.y) - 9 + bob, CREAM, 1, OUTLINE);
     if (music.playing) drawMarks(ctx, x0, y0, cw);
-    drawLesson(ctx, ph, PICKABLE[pick]);
+    drawLesson(ctx, ph, pickable()[pick]);
   },
 
+  // Before it starts, the ruedas to pick from, each with your best or
+  // locked, and about the one picked: how many calls, how many of its moves
+  // you know, or what opens it.
   rueda(ctx, b) {
-    if (!run) {
-      leave(ctx);
-      const top = profile.best[LEVEL.id], w = 250, h = 108, x0 = (W - w) / 2, y0 = 40;
-      panel(ctx, x0, y0, w, h);
-      centerText(ctx, `RUEDA · ${LEVEL.name}`, y0 + 10, GOLD, 2, OUTLINE);
-      centerText(ctx, tr(`THE CALLER CALLS ${LEVEL.calls} MOVES, ON THE 5:`, `EL CANTANTE CANTA ${LEVEL.calls} FIGURAS, EN EL 5:`), y0 + 32, CREAM, 1, OUTLINE);
-      centerText(ctx, LEVEL.moves.map((id) => MOVES[id].name).join(' · '), y0 + 44, GOLD[2], 1, OUTLINE);
-      centerText(ctx, tr('DANCE EACH ONE FROM ITS 1, FROM MEMORY:', 'BAILÁ CADA UNA DESDE SU 1, DE MEMORIA:'), y0 + 58, CREAM, 1, OUTLINE);
-      const best = top === undefined ? '' : tr(` · BEST ${top} OF ${LEVEL.calls}`, ` · RÉCORD ${top} DE ${LEVEL.calls}`);
-      centerText(ctx, tr('NO KEYS ON SCREEN', 'SIN TECLAS EN PANTALLA') + best, y0 + 70, DIM, 1, OUTLINE);
-      if (blink(500)) centerText(ctx, tr('SPACE: ¡A BAILAR!', 'ESPACIO: ¡A BAILAR!'), y0 + 88, GOLD, 2, OUTLINE);
-    } else if (b - startedAt < 4) centerText(ctx, '¡A BAILAR!', 12, GOLD, 4, OUTLINE, { shadow: OUTLINE });
+    if (run) {
+      if (b - startedAt < 4) centerText(ctx, '¡A BAILAR!', 12, GOLD, 4, OUTLINE, { shadow: OUTLINE });
+      return;
+    }
+    const w = 280, h = 166, x0 = (W - w) / 2, y0 = 24, lv = LEVELS[row], y = y0 + 106;
+    panel(ctx, x0, y0, w, h);
+    centerText(ctx, tr('WHICH RUEDA?', '¿QUÉ RUEDA?'), y0 + 10, GOLD, 2, OUTLINE);
+    LEVELS.forEach((l, i) => {
+      const yy = y0 + 32 + i * 17, on = i === row, top = profile.best[l.id], open = opened(i), all = top >= l.calls;
+      const status = !open ? tr('LOCKED', 'BLOQUEADA') : top === undefined ? '' : all ? '¡PERFECTA!' : tr(`BEST ${top}/${l.calls}`, `RÉCORD ${top}/${l.calls}`);
+      if (on) drawText(ctx, '►', x0 + 14, yy, GOLD[2], 2, OUTLINE);
+      drawText(ctx, l.name, x0 + 32, yy, !open ? OFF : on ? GOLD[2] : CREAM, 2, OUTLINE);
+      drawText(ctx, status, x0 + w - 14 - textWidth(status), yy + 4, !open ? OFF : all ? GOLD[2] : DIM, 1, OUTLINE);
+    });
+    if (opened(row)) {
+      const n = lv.moves.length, known = lv.moves.filter((id) => profile.learned.includes(id)).length;
+      centerText(ctx, tr(`THE CALLER CALLS ${lv.calls} MOVES, ON THE 5.`, `EL CANTANTE CANTA ${lv.calls} FIGURAS, EN EL 5.`), y, CREAM, 1, OUTLINE);
+      centerText(ctx, known === n ? tr(`YOU KNOW ALL ${n} OF ITS MOVES`, `SABÉS LAS ${n} FIGURAS QUE TIENE`) : tr(`YOU KNOW ${known} OF ITS ${n} MOVES`, `SABÉS ${known} DE SUS ${n} FIGURAS`), y + 12, known === n ? GOLD[2] : CREAM, 1, OUTLINE);
+      centerText(ctx, tr('FROM MEMORY: NO KEYS ON SCREEN', 'DE MEMORIA: SIN TECLAS EN PANTALLA'), y + 24, DIM, 1, OUTLINE);
+      if (blink(500)) centerText(ctx, tr('SPACE: ¡A BAILAR!', 'ESPACIO: ¡A BAILAR!'), y + 40, GOLD, 2, OUTLINE);
+    } else centerText(ctx, tr(`IT UNLOCKS WITH A PERFECT ${LEVELS[row - 1].name} RUEDA`, `SE ABRE CON LA RUEDA ${LEVELS[row - 1].name} PERFECTA`), y + 18, CREAM, 1, OUTLINE);
+    centerText(ctx, tr('▲ ▼ PICK · ESC: LEAVE', '▲ ▼ ELEGIR · ESC: SALIR'), y0 + h + 10, DIM, 1, OUTLINE);
   },
 };
 

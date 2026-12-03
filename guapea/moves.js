@@ -27,22 +27,27 @@ export const MOVES = {
   },
   doble: {
     id: 'doble', name: 'ENCHUFLA DOBLE', say: '¡Enchufla doble!', bars: [DOBLE, ENCHUFLA_AFTER_DOBLE, DAME_AFTER_ENCHUFLA],
+    keys: '→↓←·↑·→· →↓←·←↓→·', // the enchufla's start, stopped on 5 (↑) and sent back on 7, then the enchufla
     blurb: 'She starts the enchufla; on 5 his hand on her back stops her, her free arm goes up, and he sends her back. Then a whole enchufla. Everyone has a new partner.',
   },
   sombrero: {
     id: 'sombrero', name: 'SOMBRERO', say: '¡Sombrero!', bars: [EXHIBELA, SOMBRERO, DILE_QUE_NO, DAME],
+    keys: '↓↑↑·→↓←· →↓←·↑↑↓·', // the exhíbela: open, hands up, her turn; the enchufla, hands up, the hat on 7
     blurb: 'Both hands crossed: an exhíbela, then an enchufla without letting go, and on 7 the coronación, each wearing the other\'s arm as a hat. A dile que no hands her on, then a dame. Everyone has a new partner.',
   },
   setenta: {
     id: 'setenta', name: 'SETENTA', say: '¡Setenta!', bars: [SETENTA_LOCK, SETENTA_ENCHUFLA, SETENTA_TURNS, SETENTA_DILE, DAME],
+    keys: '↓↑↑·→↓←· ↓···→↓←· ←↓→·→↓←·', // the exhíbela; ease apart, her enchufla; his (mirrored), hers
     blurb: 'Both hands: an exhíbela that wraps her left arm behind her back, an enchufla without letting go that unwinds it, then his enchufla and hers, round like gears. A dile que no hands her on, then a dame. Everyone has a new partner.',
   },
   setentacorrido: {
     id: 'setentacorrido', name: 'SETENTA CORRIDO', say: '¡Setenta corrido!', bars: [SETENTA_LOCK, SETENTA_CORRIDO, SETENTA_ENCHUFLA, SETENTA_TURNS, SETENTA_DILE, DAME],
+    keys: '↓↑↑·→↓←· →·↓·←·↑· ↓···→↓←· ←↓→·→↓←·', // the setenta's, with the walk round: a clockwise circle
     blurb: 'A setenta, but once her arm is wrapped behind her back the couple walks once round each other, clockwise, still wrapped. Then the rest of the setenta. Everyone has a new partner.',
   },
   uno: {
     id: 'uno', name: 'UNO', say: '¡Uno!', bars: [UNO, UNO_CORONACION, DILE_QUE_NO, DAME],
+    keys: '→↓←·←←←· →→→·↑·↓·', // in behind her, the wiper one way, then back; her arm up on 5, the hat on 7
     blurb: 'Hands like a handshake, he steps in behind her and they swap sides behind each other; on 5 her arm goes over her head into the coronación. A dile que no hands her on, then a dame. Everyone has a new partner.',
   },
   pelota1: {
@@ -52,26 +57,32 @@ export const MOVES = {
   },
   pelota2: {
     id: 'pelota2', name: 'PELOTA DOS', say: '¡Pelota dos!', bars: [PELOTA_2, DAME_AFTER_ENCHUFLA],
+    keys: '→↓←·←↓**',
     blurb: 'An enchufla with two claps, on 7 and 8, then the dame. Everyone has a new partner.',
   },
   pelota3: {
     id: 'pelota3', name: 'PELOTA TRES', say: '¡Pelota tres!', bars: [PELOTA_2, DAME_CLAP],
+    keys: '→↓←·←↓** *', // the third clap on the dame's 1
     blurb: 'An enchufla with three claps, on 7, 8 and the dame\'s 1, then the rest of the dame. Everyone has a new partner.',
   },
   festival: {
     id: 'festival', name: 'FESTIVAL PELOTA', say: '¡Festival pelota!', bars: [PELOTA_1, DAME_AFTER_ENCHUFLA, PELOTA_2, DAME_AFTER_ENCHUFLA, PELOTA_2, DAME_CLAP],
+    keys: '→↓←·←↓*· ········ →↓←·←↓** ········ →↓←·←↓** *',
     blurb: 'Pelota uno, dos and tres back to back: one clap, then two, then three, with a new partner each time.',
   },
   pelota: {
     id: 'pelota', name: 'PELOTA', say: '¡Pelota!', bars: [PELOTA_IN, PELOTA_GOLPE, PELOTA_OUT, SETENTA_DILE, DAME],
+    keys: '→↓←·←↓→· ↑·↓·←↑→· →↓←·←↓→·', // the enchufla in; the golpe on 1, back on 3, the turns; the enchufla out
     blurb: 'An enchufla that takes the guys inside the circle and the girls outside. On 1 the golpe: guys point to the center, girls out. She turns, he turns, an enchufla back into line, a dile que no hands her on, then a dame. Everyone has a new partner.',
   },
   dobleplay: {
     id: 'dobleplay', name: 'DOBLE PLAY CON MAMBO', say: '¡Doble play con mambo!', bars: [ENCHUFLA, MAMBO, DAME_AFTER_ENCHUFLA],
+    keys: '→↓←·←↓→· ↑↓↑↓*·*·', // Ivo's: the enchufla, then the mambo ↑↓↑↓ and the claps on 5 and 7
     blurb: 'An enchufla that stops facing the next girl for the mambo: everyone taps the left foot, then the right, the other hand reaching forward, and claps on 5 and 7 as the feet keep going. Then a dame with her. Everyone has a new partner.',
   },
   pelota4: {
     id: 'pelota4', name: 'PELOTA DE 4', say: '¡Pelota de cuatro!', bars: [ENCHUFLA, MAMBO_ALL, PELOTA4_TURN, DAME_AFTER_ENCHUFLA],
+    keys: '→↓←·←↓→· ↑↓↑↓↑↓↑↓ *·*·*·*·', // the enchufla, a whole bar of mambo, the four claps of the turn
     blurb: 'An enchufla that stops facing the next girl, a whole bar of mambo, then everyone turns once round to the left in four quarters, clapping on each: 1, 3, 5 and 7. Then a dame with her. Everyone has a new partner.',
   },
   // from: what the rueda must be doing for the move to be called (arriba,

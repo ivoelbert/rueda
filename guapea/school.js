@@ -9,12 +9,12 @@
 
 import { OUTLINE, leads } from './body.js';
 import { drawText, textWidth } from './font.js';
-import { LEVEL, teach } from './game.js';
+import { LEVELS, teach } from './game.js';
 import { tr } from './lang.js';
 import { W, clamp } from './math.js';
 import { MOVES } from './moves.js';
 import { CREAM, GOLD } from './plaza.js';
-import { profile, save } from './profile.js';
+import { isNew, profile, save } from './profile.js';
 import { CLASS_COUPLES, music, startMusic } from './stage.js';
 
 export const profe = () => leads[CLASS_COUPLES / 2];
@@ -54,17 +54,20 @@ const again = (s) => [
   { say: s.as === 'keys' ? tr('AGAIN, WITH THE KEYS.', 'OTRA VEZ, CON LAS TECLAS.') : tr('AGAIN, FROM MEMORY.', 'OTRA VEZ, DE MEMORIA.') },
   { dance: s.dance, as: s.as },
 ];
-const PICK = { say: tr('WELCOME BACK! WHAT SHALL WE PRACTICE?', '¡QUÉ BUENO VERTE! ¿QUÉ PRACTICAMOS?'), then: 'pick' };
+const PICK = () => (Object.keys(MOVES).some(isNew)
+  ? { say: tr('WELCOME BACK! YOU SAW NEW MOVES IN THE RUEDA. WHICH ONE SHALL WE LEARN?', '¡QUÉ BUENO VERTE! VISTE FIGURAS NUEVAS EN LA RUEDA. ¿CUÁL APRENDEMOS?'), then: 'pick' }
+  : { say: tr('WELCOME BACK! WHAT SHALL WE PRACTICE?', '¡QUÉ BUENO VERTE! ¿QUÉ PRACTICAMOS?'), then: 'pick' });
 const MORE = { say: tr('ANOTHER ONE? OR ESC TO LEAVE THE CLASS.', '¿OTRA? O ESC PARA SALIR DE LA CLASE.'), then: 'pick' };
 
 // The first class welcomes you and teaches the beginner moves, then takes
-// you to a rueda; after that you pick what to practice.
+// you to a rueda; after that you pick what to practice, or to learn: the
+// moves you've seen in a rueda.
 export function startLesson() {
-  const todo = LEVEL.moves.filter((id) => !profile.learned.includes(id)), steps = [];
+  const first = LEVELS[0].moves, todo = first.filter((id) => !profile.learned.includes(id)), steps = [];
   if (!profile.welcomed) steps.push(...welcome(), { say: tr(`LET'S LEARN THE ${names(todo)}.`, `VAMOS A APRENDER: ${names(todo)}.`) });
   else if (todo.length) steps.push({ say: tr(`WELCOME BACK! LET'S GO ON WITH THE ${names(todo)}.`, `¡QUÉ BUENO VERTE! SIGAMOS CON ${names(todo)}.`) }, MUSIC);
-  if (todo.length) steps.push(...todo.flatMap(lessonOf), { say: tr(`¡MUY BIEN! YOU KNOW THE ${names(LEVEL.moves)}. NOW, A REAL RUEDA!`, `¡MUY BIEN! YA SABÉS ${names(LEVEL.moves)}. ¡AHORA, UNA RUEDA DE VERDAD!`), then: 'rueda' });
-  else steps.push(PICK);
+  if (todo.length) steps.push(...todo.flatMap(lessonOf), { say: tr(`¡MUY BIEN! YOU KNOW THE ${names(first)}. NOW, A REAL RUEDA!`, `¡MUY BIEN! YA SABÉS ${names(first)}. ¡AHORA, UNA RUEDA DE VERDAD!`), then: 'rueda' });
+  else steps.push(PICK());
   profile.welcomed = true;
   save();
   lesson = { steps, i: 0, at: performance.now() };
@@ -128,15 +131,16 @@ function wrap(text) {
 
 // What he says, in a bubble over the circle with its tail on him (head: his
 // head on screen), typed out, with SPACE ▼ once it's all there; when he asks
-// you to pick a move, the one picked (picked). While he calls a move, what
-// it's for, under the move's name.
+// you to pick a move, the one picked (picked), with a badge if it's new.
+// While he calls a move, what it's for, under the move's name.
 export function drawLesson(ctx, head, picked) {
   const s = step();
   if (!s) return;
   if (s.dance) return drawText(ctx, DOING[s.as], 9, 34, s.as === 'demo' ? GOLD[2] : CREAM, 1, OUTLINE);
   // The last row: the move picked, and SPACE ▼.
   const lines = wrap(s.say), pick = s.then === 'pick' ? `▲ ▼ ${MOVES[picked].name}` : '', go = tr('SPACE ▼', 'ESPACIO ▼');
-  const w = Math.max(...lines.map((l) => textWidth(l)), textWidth(pick) + textWidth(go) + 12) + 14, h = (lines.length + 1) * 10 + 8;
+  const badge = pick && isNew(picked) ? tr('NEW!', '¡NUEVA!') : '', bw = badge ? textWidth(badge) + 10 : 0;
+  const w = Math.max(...lines.map((l) => textWidth(l)), textWidth(pick) + bw + textWidth(go) + 12) + 14, h = (lines.length + 1) * 10 + 8;
   const x0 = Math.round(W / 2 - w / 2), y0 = 4;
   ctx.fillStyle = OUTLINE; ctx.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
   ctx.fillStyle = BUBBLE; ctx.fillRect(x0, y0, w, h);
@@ -155,6 +159,11 @@ export function drawLesson(ctx, head, picked) {
   if (left < 0) return;
   const y = y0 + 5 + lines.length * 10;
   drawText(ctx, pick, x0 + 7, y, '#9a3c0c', 1, null);
+  if (badge) {
+    const bx = x0 + 7 + textWidth(pick) + 6;
+    ctx.fillStyle = '#b8202c'; ctx.fillRect(bx, y - 2, bw - 6, 11);
+    drawText(ctx, badge, bx + 2, y, BUBBLE, 1, null);
+  }
   if (blink()) drawText(ctx, go, x0 + w - 7 - textWidth(go), y, '#9a3c0c', 1, null);
 }
 

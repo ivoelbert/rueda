@@ -1,6 +1,6 @@
 # Rueda
 
-An arcade rueda de casino game by Ivo Elbert. `guapea/` is the game, a rhythm and memory game where you dance the caller's moves with arrow keys and Space on their counts: a title, your dancer, class with the profe (`guapea/school.js`) and the rueda (`guapea/game.js`), screen by screen in `guapea/screens.js`. The same page with `?library` is the moves library, the whole rueda dancing each call, where the moves are built and tried out. Build the game in the steps Ivo agrees to; the "new!" badges for moves you've seen, unlocking levels and which calls usually follow which come when he asks.
+An arcade rueda de casino game by Ivo Elbert. `guapea/` is the game, a rhythm and memory game where you dance the caller's moves with arrow keys and Space on their counts: a title, your dancer, class with the profe (`guapea/school.js`) and the rueda (`guapea/game.js`), screen by screen in `guapea/screens.js`. The same page with `?library` is the moves library, the whole rueda dancing each call, where the moves are built and tried out. Build the game in the steps Ivo agrees to; which calls usually follow which (such as dile que no and dame after adentro y afuera) comes when he asks.
 
 ## Working with Ivo
 
@@ -22,7 +22,7 @@ Adding a move:
 1. Its figures (one per bar) go in the family's file in `guapea/figures/`, reusing existing bars where the move shares them. The comment above each figure says what happens on each count, in plain words, and what its flags mean. The track formats are explained above `GUAPEA` in `figures/guapea.js`.
 2. Its entry goes in `MOVES` in `guapea/moves.js`. The order there is the list's order, so the number keys of the moves after it shift.
 3. If it needs a hold no figure has yet, it gets a flag on the figure and a function in `guapea/hands.js`, which `hands()` picks by the flag.
-4. Its `keys` for the game, if it's in a level: one sign per count from its first 1 (`·` for none). Ivo has the last word on keys; they should feel a bit like the move without being literal.
+4. Its `keys` for the game, if it's in a rueda (`LEVELS` in `guapea/game.js`): one sign per count from its first 1 (`·` for none). Ivo has the last word on keys; they should feel a bit like the move without being literal. He has tried the keys of the dame, enchufla and pelota uno, and wrote doble play con mambo's (with the enchufla's flipped, as he later asked); the rest are drafts until he's tried them.
 5. It gets a line in the README's list of moves, and its `?call=` id where the URL options mention one.
 
 ## Checking

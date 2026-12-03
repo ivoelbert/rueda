@@ -22,8 +22,16 @@ import { stateAt, timeline } from './timeline.js';
 export const WINDOW = 0.15; // seconds either side of the count: at 200 BPM, up to halfway to the next
 // The caller calls a little before the 5, so the voice lands on it.
 const CALL_AT = 3.75;
-// id: the level's name in your saved best scores; name: as it shows.
-export const LEVEL = { id: 'BEGINNER', name: tr('BEGINNER', 'PRINCIPIANTE'), moves: ['dame', 'enchufla', 'pelota1'], calls: 6 };
+// The ruedas, easiest first. Each adds moves to the ones before (moves: all
+// of them) and calls more of them (calls); a perfect one opens the next.
+// id: the level's name in your saved best scores; name: as it shows, after
+// RUEDA (so in Spanish it agrees with it).
+export const LEVELS = [
+  { id: 'BEGINNER', name: tr('BEGINNER', 'PRINCIPIANTE'), adds: ['dame', 'enchufla', 'pelota1'], calls: 6 },
+  { id: 'EASY', name: tr('EASY', 'FÁCIL'), adds: ['pelota2', 'pelota3', 'dobleplay'], calls: 8 },
+  { id: 'INTERMEDIATE', name: tr('INTERMEDIATE', 'INTERMEDIA'), adds: ['sombrero', 'doble', 'pelota4', 'festival'], calls: 10 },
+  { id: 'ADVANCED', name: tr('ADVANCED', 'AVANZADA'), adds: ['setenta', 'setentacorrido', 'uno', 'pelota'], calls: 12 },
+].map((lv, i, all) => ({ ...lv, moves: all.slice(0, i + 1).flatMap((l) => l.adds) }));
 export const KEY = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: '*' };
 
 // A move's keys as [count from its first 1, sign].
@@ -35,30 +43,34 @@ export const keysOf = (id) => [...(MOVES[id].keys ?? '').replace(/ /g, '')].flat
 // pressed out of place (wrong); next, the call to make on the 5 before its
 // measure (m). A call's keys show before you dance them only if its show
 // says so, as in class; a rueda's never do. A rueda also has its level, and
-// plan, the moves the caller will call.
+// plan, the moves the caller will call, and notes, lines the results add.
 export let run = null;
 
-// A plan with every move of the level once, in a random order, then random
-// ones, never the same twice in a row.
-function plan({ moves, calls }) {
-  const out = [...moves];
-  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
-  while (out.length < calls) { const pick = moves.filter((id) => id !== out.at(-1)); out.push(pick[Math.floor(Math.random() * pick.length)]); }
-  return out.slice(0, calls);
+// The moves the caller will call: random ones from the level's, never the
+// same twice in a row, with every move the level adds at least once.
+function plan({ moves, adds, calls }) {
+  const out = [], due = new Set(adds), any = (ids) => ids[Math.floor(Math.random() * ids.length)];
+  while (out.length < calls) {
+    const from = due.size >= calls - out.length ? [...due] : moves, ok = from.filter((id) => id !== out.at(-1));
+    const id = any(ok.length ? ok : from);
+    out.push(id);
+    due.delete(id);
+  }
+  return out;
 }
 
 // Starts a rueda at beat b. Calls not danced yet are dropped; a move already
 // under way finishes, and out of arriba or adentro y afuera the rueda goes
 // back to the guapea with a dile que no. The first call comes on the 5 of
 // the guapea bar after.
-export function startRueda(b) {
+export function startRueda(b, level) {
   const m = Math.floor(b / 8), from = m + (b - m * 8 >= 4 ? 2 : 1);
   for (const k of [...timeline.keys()]) if (k >= from) timeline.delete(k);
   let at = from;
   for (const [k, id] of timeline) if (!MOVES[id].loop) at = Math.max(at, k + MOVES[id].bars.length);
   if (stateAt(at) !== 'guapea') timeline.set(at++, 'dilequeno');
-  const p = plan(LEVEL);
-  run = { kind: 'rueda', level: LEVEL, plan: p, calls: [], next: { id: p[0], m: at + 1 }, over: false };
+  const p = plan(level);
+  run = { kind: 'rueda', level, plan: p, notes: [], calls: [], next: { id: p[0], m: at + 1 }, over: false };
 }
 export function startClass() { run = { kind: 'class', calls: [], next: null, over: false }; }
 export function stopRueda() { run = null; }
@@ -176,7 +188,7 @@ export function drawProgress(ctx) {
 // The score at the end, over the circle.
 export function drawResults(ctx) {
   if (!run?.over) return;
-  const rows = run.calls, h = 58 + rows.length * 10, y0 = Math.round((H - h) / 2) - 8, w = 200, x0 = (W - w) / 2;
+  const rows = run.calls, h = 58 + rows.length * 10 + run.notes.length * 10, y0 = Math.round((H - h) / 2) - 8, w = 240, x0 = (W - w) / 2;
   ctx.fillStyle = OUTLINE; ctx.fillRect(x0 - 3, y0 - 3, w + 6, h + 6);
   ctx.fillStyle = '#1c1016'; ctx.fillRect(x0, y0, w, h);
   ctx.fillStyle = '#e8b048'; ctx.fillRect(x0, y0, w, 2); ctx.fillRect(x0, y0 + h - 2, w, 2);
@@ -188,5 +200,6 @@ export function drawResults(ctx) {
     drawText(ctx, MOVES[c.id].name, x0 + 24, yy, CREAM, 1, OUTLINE);
     drawText(ctx, mark, x0 + w - 24 - textWidth(mark), yy, c.ok ? '#a8e878' : '#ff7a6a', 1, OUTLINE);
   });
+  run.notes.forEach((note, i) => centerText(ctx, note, y0 + 44 + rows.length * 10 + i * 10, GOLD[2], 1, OUTLINE));
   centerText(ctx, tr('SPACE: GO ON · R: AGAIN', 'ESPACIO: SEGUIR · R: OTRA VEZ'), y0 + h - 12, '#c0a888', 1, OUTLINE);
 }
