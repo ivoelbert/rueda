@@ -10,6 +10,7 @@
 import { OUTLINE, leads } from './body.js';
 import { drawText, textWidth } from './font.js';
 import { LEVEL, teach } from './game.js';
+import { tr } from './lang.js';
 import { W, clamp } from './math.js';
 import { MOVES } from './moves.js';
 import { CREAM, GOLD } from './plaza.js';
@@ -25,43 +26,44 @@ export const profe = () => leads[CLASS_COUPLES / 2];
 // a rueda or to you picking a move (then).
 export let lesson = null;
 
-const names = (ids) => { const n = ids.map((id) => MOVES[id].name); return n.length > 1 ? `${n.slice(0, -1).join(', ')} AND ${n.at(-1)}` : n[0]; };
+const names = (ids) => { const n = ids.map((id) => MOVES[id].name); return n.length > 1 ? `${n.slice(0, -1).join(', ')}${tr(' AND ', ' Y ')}${n.at(-1)}` : n[0]; };
 const MUSIC = { say: '¡MÚSICA, MAESTRO!', music: true };
-const WELCOME = [
-  { say: "¡BIENVENIDO! I'M YOUR PROFE, AND THIS IS YOUR FIRST CLASS." },
-  { say: 'THIS IS A RUEDA: COUPLES DANCING IN A CIRCLE, ALL TOGETHER.' },
-  { say: 'WE DANCE THE GUAPEA UNTIL THE CALLER CALLS A MOVE. THEN WE ALL DANCE IT.' },
+// Bienvenido, or bienvenida.
+const welcome = () => [
+  { say: tr("¡BIENVENIDO! I'M YOUR PROFE, AND THIS IS YOUR FIRST CLASS.", `${profile.role === 'lead' ? '¡BIENVENIDO!' : '¡BIENVENIDA!'} SOY TU PROFE, Y ESTA ES TU PRIMERA CLASE.`) },
+  { say: tr('THIS IS A RUEDA: COUPLES DANCING IN A CIRCLE, ALL TOGETHER.', 'ESTO ES UNA RUEDA: PAREJAS BAILANDO EN UN CÍRCULO, TODAS JUNTAS.') },
+  { say: tr('WE DANCE THE GUAPEA UNTIL THE CALLER CALLS A MOVE. THEN WE ALL DANCE IT.', 'BAILAMOS LA GUAPEA HASTA QUE EL CANTANTE CANTE UNA FIGURA. ENTONCES TODOS LA BAILAMOS.') },
   MUSIC,
-  { say: 'DOWN THERE ARE THE COUNTS: 1 TO 8, OVER AND OVER, WITH THE MUSIC.', mark: 'counts' },
-  { say: 'A MOVE IS CALLED ON THE 5, AND WE DANCE IT FROM THE NEXT 1.', mark: 'call' },
-  { say: 'EVERY MOVE HAS ITS KEYS: THE ARROWS, AND SPACE FOR A CLAP, EACH ON ITS COUNT.' },
+  { say: tr('DOWN THERE ARE THE COUNTS: 1 TO 8, OVER AND OVER, WITH THE MUSIC.', 'AHÍ ABAJO ESTÁN LOS TIEMPOS: DEL 1 AL 8, UNA Y OTRA VEZ, CON LA MÚSICA.'), mark: 'counts' },
+  { say: tr('A MOVE IS CALLED ON THE 5, AND WE DANCE IT FROM THE NEXT 1.', 'LAS FIGURAS SE CANTAN EN EL 5, Y LAS BAILAMOS DESDE EL 1 SIGUIENTE.'), mark: 'call' },
+  { say: tr('EVERY MOVE HAS ITS KEYS: THE ARROWS, AND SPACE FOR A CLAP, EACH ON ITS COUNT.', 'CADA FIGURA TIENE SUS TECLAS: LAS FLECHAS, Y ESPACIO PARA UN APLAUSO, CADA UNA EN SU TIEMPO.') },
 ];
 const lessonOf = (id) => [
-  { say: `THIS IS THE ${MOVES[id].name}. WATCH ITS KEYS. I CALL IT ON THE 5.` },
+  { say: tr(`THIS IS THE ${MOVES[id].name}. WATCH ITS KEYS. I CALL IT ON THE 5.`, `AHORA, ${MOVES[id].name}. MIRA SUS TECLAS: LA CANTO EN EL 5.`) },
   { dance: id, as: 'demo' },
-  { say: `YOUR TURN! THE ${MOVES[id].name}, WITH THE KEYS.` },
+  { say: tr(`YOUR TURN! THE ${MOVES[id].name}, WITH THE KEYS.`, `¡TE TOCA! ${MOVES[id].name}, CON LAS TECLAS.`) },
   { dance: id, as: 'keys' },
-  { say: '¡ESO! NOW FROM MEMORY: NO KEYS THIS TIME.' },
+  { say: tr('¡ESO! NOW FROM MEMORY: NO KEYS THIS TIME.', '¡ESO! AHORA DE MEMORIA: ESTA VEZ SIN TECLAS.') },
   { dance: id, as: 'memory' },
-  { say: `¡ESO! NOW YOU KNOW THE ${MOVES[id].name}.` },
+  { say: tr(`¡ESO! NOW YOU KNOW THE ${MOVES[id].name}.`, `¡ESO! YA SABES BAILAR ${MOVES[id].name}.`) },
 ];
 // After a miss: the move again, then the same try.
 const again = (s) => [
-  { say: '¡UY! WATCH IT AGAIN.' },
+  { say: tr('¡UY! WATCH IT AGAIN.', '¡UY! MÍRALA OTRA VEZ.') },
   { dance: s.dance, as: 'demo' },
-  { say: s.as === 'keys' ? 'AGAIN, WITH THE KEYS.' : 'AGAIN, FROM MEMORY.' },
+  { say: s.as === 'keys' ? tr('AGAIN, WITH THE KEYS.', 'OTRA VEZ, CON LAS TECLAS.') : tr('AGAIN, FROM MEMORY.', 'OTRA VEZ, DE MEMORIA.') },
   { dance: s.dance, as: s.as },
 ];
-const PICK = { say: 'WELCOME BACK! WHAT SHALL WE PRACTICE?', then: 'pick' };
-const MORE = { say: 'ANOTHER ONE? OR ESC TO LEAVE THE CLASS.', then: 'pick' };
+const PICK = { say: tr('WELCOME BACK! WHAT SHALL WE PRACTICE?', '¡QUÉ BUENO VERTE! ¿QUÉ PRACTICAMOS?'), then: 'pick' };
+const MORE = { say: tr('ANOTHER ONE? OR ESC TO LEAVE THE CLASS.', '¿OTRA? O ESC PARA SALIR DE LA CLASE.'), then: 'pick' };
 
 // The first class welcomes you and teaches the beginner moves, then takes
 // you to a rueda; after that you pick what to practice.
 export function startLesson() {
   const todo = LEVEL.moves.filter((id) => !profile.learned.includes(id)), steps = [];
-  if (!profile.welcomed) steps.push(...WELCOME, { say: `LET'S LEARN THE ${names(todo)}.` });
-  else if (todo.length) steps.push({ say: `WELCOME BACK! LET'S GO ON WITH THE ${names(todo)}.` }, MUSIC);
-  if (todo.length) steps.push(...todo.flatMap(lessonOf), { say: `¡MUY BIEN! YOU KNOW THE ${names(LEVEL.moves)}. NOW, A REAL RUEDA!`, then: 'rueda' });
+  if (!profile.welcomed) steps.push(...welcome(), { say: tr(`LET'S LEARN THE ${names(todo)}.`, `VAMOS A APRENDER: ${names(todo)}.`) });
+  else if (todo.length) steps.push({ say: tr(`WELCOME BACK! LET'S GO ON WITH THE ${names(todo)}.`, `¡QUÉ BUENO VERTE! SIGAMOS CON ${names(todo)}.`) }, MUSIC);
+  if (todo.length) steps.push(...todo.flatMap(lessonOf), { say: tr(`¡MUY BIEN! YOU KNOW THE ${names(LEVEL.moves)}. NOW, A REAL RUEDA!`, `¡MUY BIEN! YA SABES ${names(LEVEL.moves)}. ¡AHORA, UNA RUEDA DE VERDAD!`), then: 'rueda' });
   else steps.push(PICK);
   profile.welcomed = true;
   save();
@@ -110,7 +112,7 @@ export function judged(c, b) {
 }
 
 // ------------------------------------------------------------ drawing
-const DOING = { demo: 'WATCH THE KEYS', keys: 'YOUR TURN: WITH THE KEYS', memory: 'YOUR TURN: FROM MEMORY' };
+const DOING = { demo: tr('WATCH THE KEYS', 'MIRA LAS TECLAS'), keys: tr('YOUR TURN: WITH THE KEYS', 'TE TOCA: CON LAS TECLAS'), memory: tr('YOUR TURN: FROM MEMORY', 'TE TOCA: DE MEMORIA') };
 const BUBBLE = '#f2e6cc', COLS = 34;
 // On the wall clock, since the beat holds still until the band plays.
 const blink = () => Math.floor(performance.now() / 400) % 2 === 0;
@@ -133,7 +135,7 @@ export function drawLesson(ctx, head, picked) {
   if (!s) return;
   if (s.dance) return drawText(ctx, DOING[s.as], 9, 34, s.as === 'demo' ? GOLD[2] : CREAM, 1, OUTLINE);
   // The last row: the move picked, and SPACE ▼.
-  const lines = wrap(s.say), pick = s.then === 'pick' ? `▲ ▼ ${MOVES[picked].name}` : '', go = 'SPACE ▼';
+  const lines = wrap(s.say), pick = s.then === 'pick' ? `▲ ▼ ${MOVES[picked].name}` : '', go = tr('SPACE ▼', 'ESPACIO ▼');
   const w = Math.max(...lines.map((l) => textWidth(l)), textWidth(pick) + textWidth(go) + 12) + 14, h = (lines.length + 1) * 10 + 8;
   const x0 = Math.round(W / 2 - w / 2), y0 = 4;
   ctx.fillStyle = OUTLINE; ctx.fillRect(x0 - 1, y0 - 1, w + 2, h + 2);

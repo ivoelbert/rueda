@@ -20,6 +20,7 @@ import { GUAPEA } from './figures/guapea.js';
 import { centerText, drawText, textWidth } from './font.js';
 import { drawKeys, drawProgress, drawResults, run, updateRueda } from './game.js';
 import { clapHands, crossPrep, hands, palms, reach, shineHands, sparks } from './hands.js';
+import { LANG, tr } from './lang.js';
 import { P, SPEC } from './knobs.js';
 import { call, drawLibrary, initLibrary, libraryKey, libraryPointer, libraryShows, updateLibrary } from './library.js';
 import { H, OY, TAU, TO_CAM, W, depth, mod, proj, v3 } from './math.js';
@@ -239,10 +240,10 @@ function hud(b, t, cnt) {
   if (sh.dance) {
     // The call waiting for the next 1.
     if (next) {
-      const text = `¡${MOVES[next].name}!`, left = Math.ceil(8 - t);
-      drawText(ctx, 'NEXT', W - 8 - textWidth(text, 2) - textWidth('NEXT ') , 10, CREAM, 1, OUTLINE);
+      const text = `¡${MOVES[next].name}!`, left = Math.ceil(8 - t), word = tr('NEXT', 'SIGUE'), until = tr(`IN ${left}`, `EN ${left}`);
+      drawText(ctx, word, W - 8 - textWidth(text, 2) - textWidth(`${word} `), 10, CREAM, 1, OUTLINE);
       if (left > 1 || Math.floor(b * 4) % 2 === 0) drawText(ctx, text, W - 8 - textWidth(text, 2), 6, GOLD, 2, OUTLINE, { shadow: OUTLINE });
-      drawText(ctx, `IN ${left}`, W - 8 - textWidth(`IN ${left}`), 24, '#c0a888', 1, OUTLINE);
+      drawText(ctx, until, W - 8 - textWidth(until), 24, '#c0a888', 1, OUTLINE);
     }
 
     // The move's name over the circle on its 1; otherwise a big 1 and 5 in
@@ -350,6 +351,7 @@ addEventListener('resize', fit);
 // The library shows its list and the tune panel; the game is the canvas alone.
 document.body.classList.toggle('library', LIBRARY);
 if (LIBRARY) document.title = 'RUEDA · Moves library';
+else document.documentElement.lang = LANG;
 rebuild();
 if (LIBRARY) { initLibrary(); buildPanel(); }
 fit();

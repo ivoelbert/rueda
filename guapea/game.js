@@ -13,6 +13,7 @@
 
 import { OUTLINE } from './body.js';
 import { centerText, drawText, textWidth } from './font.js';
+import { tr } from './lang.js';
 import { H, W } from './math.js';
 import { MOVES } from './moves.js';
 import { CREAM, GOLD } from './plaza.js';
@@ -21,7 +22,8 @@ import { stateAt, timeline } from './timeline.js';
 export const WINDOW = 0.15; // seconds either side of the count: at 200 BPM, up to halfway to the next
 // The caller calls a little before the 5, so the voice lands on it.
 const CALL_AT = 3.75;
-export const LEVEL = { name: 'BEGINNER', moves: ['dame', 'enchufla', 'pelota1'], calls: 6 };
+// id: the level's name in your saved best scores; name: as it shows.
+export const LEVEL = { id: 'BEGINNER', name: tr('BEGINNER', 'PRINCIPIANTE'), moves: ['dame', 'enchufla', 'pelota1'], calls: 6 };
 export const KEY = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: '*' };
 
 // A move's keys as [count from its first 1, sign].
@@ -167,7 +169,8 @@ export function drawKeys(ctx, b, x0, y, cw) {
 // How it's going, under the move's name.
 export function drawProgress(ctx) {
   if (run?.kind !== 'rueda' || run.over) return;
-  drawText(ctx, `${run.level.name} · MOVE ${Math.max(1, run.calls.length)}/${run.plan.length} · ${score()} RIGHT`, 9, 34, '#c0a888', 1, OUTLINE);
+  const n = Math.max(1, run.calls.length), of = run.plan.length;
+  drawText(ctx, tr(`${run.level.name} · MOVE ${n}/${of} · ${score()} RIGHT`, `${run.level.name} · FIGURA ${n}/${of} · ${score()} BIEN`), 9, 34, '#c0a888', 1, OUTLINE);
 }
 
 // The score at the end, over the circle.
@@ -179,11 +182,11 @@ export function drawResults(ctx) {
   ctx.fillStyle = '#e8b048'; ctx.fillRect(x0, y0, w, 2); ctx.fillRect(x0, y0 + h - 2, w, 2);
   const all = score() === rows.length;
   centerText(ctx, `RUEDA · ${run.level.name}`, y0 + 8, GOLD, 1, OUTLINE);
-  centerText(ctx, all ? '¡PERFECTA!' : `${score()} OF ${rows.length} RIGHT`, y0 + 20, all ? GOLD : CREAM, 2, OUTLINE);
+  centerText(ctx, all ? '¡PERFECTA!' : tr(`${score()} OF ${rows.length} RIGHT`, `${score()} DE ${rows.length} BIEN`), y0 + 20, all ? GOLD : CREAM, 2, OUTLINE);
   rows.forEach((c, i) => {
-    const yy = y0 + 40 + i * 10, mark = c.ok ? 'RIGHT' : 'MISSED';
+    const yy = y0 + 40 + i * 10, mark = c.ok ? tr('RIGHT', 'BIEN') : tr('MISSED', 'MAL');
     drawText(ctx, MOVES[c.id].name, x0 + 24, yy, CREAM, 1, OUTLINE);
     drawText(ctx, mark, x0 + w - 24 - textWidth(mark), yy, c.ok ? '#a8e878' : '#ff7a6a', 1, OUTLINE);
   });
-  centerText(ctx, 'SPACE: GO ON · R: AGAIN', y0 + h - 12, '#c0a888', 1, OUTLINE);
+  centerText(ctx, tr('SPACE: GO ON · R: AGAIN', 'ESPACIO: SEGUIR · R: OTRA VEZ'), y0 + h - 12, '#c0a888', 1, OUTLINE);
 }

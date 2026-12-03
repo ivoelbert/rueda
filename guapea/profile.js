@@ -3,6 +3,7 @@
 // (localStorage) so the game goes on where you left it.
 
 import { BAND, DRESS, FLOWER, HAIR, HAT, HEELS, PANTS, SHIRT, SHOES, SKIN } from './body.js';
+import { tr } from './lang.js';
 
 const KEY = 'rueda.profile';
 const FRESH = { role: 'lead', skin: 0, hair: 0, shirt: 1, pants: 0, hat: 1, dress: 0, flower: 1, learned: [], welcomed: false, best: {} };
@@ -12,8 +13,11 @@ const FRESH = { role: 'lead', skin: 0, hair: 0, shirt: 1, pants: 0, hat: 1, dres
 // hat is a straw hat with one of the bands (BAND), or none; a flower is one
 // of FLOWER.
 export const LOOKS = {
-  lead: [['SKIN', 'skin', SKIN], ['HAIR', 'hair', HAIR], ['SHIRT', 'shirt', SHIRT], ['PANTS', 'pants', PANTS], ['HAT', 'hat', ['NONE', 'RED BAND', 'BLACK BAND', 'BLUE BAND', 'PLUM BAND']]],
-  follow: [['SKIN', 'skin', SKIN], ['HAIR', 'hair', HAIR], ['DRESS', 'dress', DRESS], ['FLOWER', 'flower', ['WHITE', 'RED']]],
+  lead: [
+    [tr('SKIN', 'PIEL'), 'skin', SKIN], [tr('HAIR', 'PELO'), 'hair', HAIR], [tr('SHIRT', 'CAMISA'), 'shirt', SHIRT], [tr('PANTS', 'PANTALÓN'), 'pants', PANTS],
+    [tr('HAT', 'SOMBRERO'), 'hat', tr(['NONE', 'RED BAND', 'BLACK BAND', 'BLUE BAND', 'PLUM BAND'], ['NINGUNO', 'CINTA ROJA', 'CINTA NEGRA', 'CINTA AZUL', 'CINTA MORADA'])],
+  ],
+  follow: [[tr('SKIN', 'PIEL'), 'skin', SKIN], [tr('HAIR', 'PELO'), 'hair', HAIR], [tr('DRESS', 'VESTIDO'), 'dress', DRESS], [tr('FLOWER', 'FLOR'), 'flower', tr(['WHITE', 'RED'], ['BLANCA', 'ROJA'])]],
 };
 export const lookOf = (p) => (p.role === 'lead'
   ? { skin: SKIN[p.skin], hair: HAIR[p.hair], shirt: SHIRT[p.shirt], pants: PANTS[p.pants], shoes: SHOES, hat: p.hat ? HAT : null, band: BAND[Math.max(0, p.hat - 1)] }

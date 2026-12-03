@@ -14,6 +14,7 @@ An arcade rueda de casino game.
 - Esc leaves the class or the rueda for the menu, and the menu for the title. M mutes.
 - Your dancer, the moves you've learned and your best rueda are kept in the browser (localStorage), so the game goes on where you left it.
 - A move's keys are its `keys` in `guapea/moves.js`.
+- `?lang=es` plays it in Spanish: https://ivoelbert.github.io/rueda/guapea/?lang=es (the site's root page passes it on). Every text the game shows goes through `tr(english, spanish)` in `guapea/lang.js`; the moves library stays in English.
 
 ## The moves library
 
@@ -65,6 +66,7 @@ The comment above each figure in `guapea/figures/` says what happens on every co
 - `stage.js`: what the game and the library share: which of the two the page is, the band and the beat clock (which holds on the 8 while the band is quiet), the scene (the plaza or the studio), the caller's voice and you.
 - `screens.js`: the game, screen by screen: the title, your dancer, the menu, the class and the rueda.
 - `profile.js`: your dancer and how far you've got, kept in localStorage.
+- `lang.js`: English or Spanish (`?lang=es`), and `tr()`, which every text the game shows goes through.
 - `game.js`: dancing with the keys: the level, the caller, judging your keys, and the keys and score on screen, for the rueda and the class.
 - `school.js`: the class: what the profe says and when he calls which move, and his speech bubble.
 - `library.js`: the moves library: its title, the list, and calling the picked move.
@@ -76,7 +78,7 @@ The comment above each figure in `guapea/figures/` says what happens on every co
 - `draw.js` and `plaza.js`: drawing the dancers and the floor, the plaza's or the studio's; `sprite.js` turns the strokes into palette pixel sprites, and `font.js` is the HUD's 5x7 bitmap font.
 - `music.js`: the casino band on an FM sound chip, the sound effects, and the beat clock everything reads.
 
-Outside it: `index.html` sends the site's root page to the game, `.nojekyll` tells GitHub Pages to serve the files as they are, `tools/` has the checks below, and `serve.py` serves the site locally.
+Outside it: `index.html` sends the site's root page to the game, with its URL options, `.nojekyll` tells GitHub Pages to serve the files as they are, `tools/` has the checks below, and `serve.py` serves the site locally.
 
 ## Tools
 

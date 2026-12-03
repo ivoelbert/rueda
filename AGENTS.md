@@ -15,6 +15,8 @@ An arcade rueda de casino game by Ivo Elbert. `guapea/` is the game, a rhythm an
 
 Plain ES modules served as static files, with no build step. The README's "Code" section says what each file in `guapea/` holds.
 
+The game is in English and in Spanish (`?lang=es`): every text it shows goes through `tr(english, spanish)` in `guapea/lang.js`, so a new one needs both. Ivo is a native Spanish speaker; the Spanish uses tú and rueda words (figuras, el cantante canta, los tiempos). The pixel font (`guapea/font.js`) has Á É Í Ó Ú Ñ ¡ ¿, but no lowercase. The moves library stays in English.
+
 Adding a move:
 
 1. Its figures (one per bar) go in the family's file in `guapea/figures/`, reusing existing bars where the move shares them. The comment above each figure says what happens on each count, in plain words, and what its flags mean. The track formats are explained above `GUAPEA` in `figures/guapea.js`.
