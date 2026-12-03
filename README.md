@@ -46,7 +46,7 @@ The comment above each figure in `guapea/figures/` says what happens on every co
 
 ## Dancing a rueda
 
-The first prototype of the game. Press R (or ▶ DANCE A RUEDA above the list) and you're one of the dancers in a Beginner rueda: the caller calls six moves, from dame, enchufla and pelota uno, each on the 5 of a guapea bar. Dance each one from its 1 with its keys: an arrow or Space (a clap) on its counts. The keys show over the count strip, and the list shows each move's keys too. A key counts within 0.1 s of its count; a move is right when every key is on its count and nothing extra is pressed while it lasts. Keys pressed in the guapea between moves don't count. The score comes at the end.
+The first prototype of the game. Press R (or ▶ DANCE A RUEDA above the list) and you're one of the dancers in a Beginner rueda: the caller calls six moves, from dame, enchufla and pelota uno, each on the 5 of a guapea bar. Dance each one from its 1 with its keys: an arrow or Space (a clap) on its counts. The keys show over the count strip, and the list shows each move's keys too. A key counts within 0.15 s of its count, about halfway to the next at full speed; a move is right when every key is on its count and nothing extra is pressed while it lasts. Keys pressed in the guapea between moves don't count. The score comes at the end.
 
 - Keys while dancing: arrows and Space = dance, K = hide or show the keys, Esc = stop, R = dance again at the end. M, S and T work as usual.
 - A move's keys are its `keys` in `guapea/moves.js`, and `guapea/game.js` runs the rueda: the level, the calls, judging the keys, and drawing them.

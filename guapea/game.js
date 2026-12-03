@@ -15,7 +15,7 @@ import { MOVES } from './moves.js';
 import { CREAM, GOLD } from './plaza.js';
 import { stateAt, timeline } from './timeline.js';
 
-export const WINDOW = 0.1; // seconds either side of the count
+export const WINDOW = 0.15; // seconds either side of the count: at 200 BPM, up to halfway to the next
 // The caller calls a little before the 5, so the voice lands on it.
 const CALL_AT = 3.75;
 export const LEVEL = { name: 'BEGINNER', moves: ['dame', 'enchufla', 'pelota1'], calls: 6 };
