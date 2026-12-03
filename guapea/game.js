@@ -5,8 +5,10 @@
 // pressed between them or on a count with nothing to press. Keys pressed in
 // the guapea between moves don't count.
 //
-// This is the first prototype: one level, its keys shown over the count
-// strip (K hides them), and the score at the end.
+// Two ways to play: a rueda (startRueda), where the caller calls the level's
+// moves and you get a score at the end, its keys shown over the count strip
+// (K hides them); and the class (school.js), where the teacher calls one
+// move at a time (teach) to show it to you and have you dance it.
 
 import { OUTLINE } from './body.js';
 import { centerText, drawText, textWidth } from './font.js';
@@ -24,10 +26,13 @@ export const KEY = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowD
 // A move's keys as [count from its first 1, sign].
 export const keysOf = (id) => [...(MOVES[id].keys ?? '').replace(/ /g, '')].flatMap((s, c) => (s === '·' ? [] : [[c, s]]));
 
-// The rueda being danced: plan, the moves the caller will call; calls, the
-// ones called so far, each with its keys (targets) as you've danced them
-// (got: hit, wrong or miss) and the keys pressed out of place (wrong);
-// nextAt, the measure the next move starts on.
+// What's being danced: kind, 'rueda' or 'class'; calls, the moves called so
+// far, each with its keys (targets) as you've danced them (got: hit, wrong
+// or miss, or shown in a demo, where they play themselves) and the keys
+// pressed out of place (wrong); next, the call to make on the 5 before its
+// measure (m). A call's keys show before you dance them if its show says so,
+// or else if prefs.showKeys does. A rueda also has its level, and plan, the
+// moves the caller will call.
 export let run = null;
 export const prefs = { showKeys: true };
 
@@ -50,37 +55,50 @@ export function startRueda(b) {
   let at = from;
   for (const [k, id] of timeline) if (!MOVES[id].loop) at = Math.max(at, k + MOVES[id].bars.length);
   if (stateAt(at) !== 'guapea') timeline.set(at++, 'dilequeno');
-  run = { level: LEVEL, plan: plan(LEVEL), calls: [], nextAt: at + 1, over: false, said: null };
+  const p = plan(LEVEL);
+  run = { kind: 'rueda', level: LEVEL, plan: p, calls: [], next: { id: p[0], m: at + 1 }, over: false };
 }
+export function startClass() { run = { kind: 'class', calls: [], next: null, over: false }; }
 export function stopRueda() { run = null; }
 
-// Moves the rueda on to beat b (secPerBeat: the tempo). Returns what happened,
+// The class's next call: move id, on the first 5 still to come once the
+// moves called before it are done. demo: its keys play themselves; show:
+// whether its keys show before you dance them.
+export function teach(id, b, { demo = false, show = true } = {}) {
+  const m = Math.floor(b / 8);
+  let at = m + (b - m * 8 < CALL_AT ? 1 : 2);
+  for (const c of run.calls) at = Math.max(at, c.m + MOVES[c.id].bars.length);
+  run.next = { id, m: at, demo, show };
+}
+
+// Moves the game on to beat b (secPerBeat: the tempo). Returns what happened,
 // for the sounds: { call: id }, { judged: call } and { over: true }.
 export function updateRueda(b, secPerBeat) {
   if (!run || run.over) return [];
-  const ev = [], m = Math.floor(b / 8), t = b - m * 8, w = WINDOW / secPerBeat;
-  if (run.calls.length < run.plan.length) {
-    if (m >= run.nextAt) run.nextAt = m + 1; // too late for that one (the page was in the background)
-    if (m + 1 === run.nextAt && t >= CALL_AT) {
-      const id = run.plan[run.calls.length];
-      timeline.set(run.nextAt, id);
-      run.calls.push({ id, m: run.nextAt, targets: keysOf(id).map(([c, sign]) => ({ beat: run.nextAt * 8 + c, sign, got: null })), wrong: [], ok: null });
-      run.nextAt += MOVES[id].bars.length + 1; // a bar of guapea between moves
-      ev.push({ call: id });
+  const ev = [], m = Math.floor(b / 8), t = b - m * 8, w = WINDOW / secPerBeat, nx = run.next;
+  if (nx) {
+    if (m >= nx.m) nx.m = m + 1; // too late for that one (the page was in the background)
+    if (m + 1 === nx.m && t >= CALL_AT) {
+      timeline.set(nx.m, nx.id);
+      run.calls.push({ id: nx.id, m: nx.m, demo: nx.demo, show: nx.show, targets: keysOf(nx.id).map(([c, sign]) => ({ beat: nx.m * 8 + c, sign, got: null })), wrong: [], ok: null });
+      // In a rueda, a bar of guapea between moves.
+      run.next = run.plan && run.calls.length < run.plan.length ? { id: run.plan[run.calls.length], m: nx.m + MOVES[nx.id].bars.length + 1 } : null;
+      ev.push({ call: nx.id });
     }
   }
-  // A key whose count has gone by is missed; a move is judged once its keys are.
+  // A key whose count has gone by is missed (in a demo, shown); a move is
+  // judged once its keys are.
   for (const c of run.calls) {
     if (c.ok !== null) continue;
-    for (const tg of c.targets) if (tg.got === null && b > tg.beat + w) tg.got = 'miss';
+    for (const tg of c.targets) if (tg.got === null && (c.demo ? b >= tg.beat : b > tg.beat + w)) tg.got = c.demo ? 'shown' : 'miss';
     if (c.targets.every((tg) => tg.got)) {
-      c.ok = c.targets.every((tg) => tg.got === 'hit') && !c.wrong.length;
+      c.ok = c.targets.every((tg) => tg.got === 'hit' || tg.got === 'shown') && !c.wrong.length;
       ev.push({ judged: c });
     }
   }
-  // Over once the last move has danced its last bar.
+  // A rueda is over once the last move has danced its last bar.
   const last = run.calls.at(-1);
-  if (run.calls.length === run.plan.length && last.ok !== null && m >= last.m + MOVES[last.id].bars.length) {
+  if (run.plan && run.calls.length === run.plan.length && last.ok !== null && m >= last.m + MOVES[last.id].bars.length) {
     run.over = true;
     ev.push({ over: true });
   }
@@ -89,12 +107,13 @@ export function updateRueda(b, secPerBeat) {
 
 // A key pressed at beat pb: it takes the nearest key still to dance within
 // the window, right or wrong. Anywhere else within a move's keys it's a
-// mistake. Returns 'hit', 'wrong' or null (it didn't count).
+// mistake. A demo's keys aren't yours to dance. Returns 'hit', 'wrong' or
+// null (it didn't count).
 export function pressKey(sign, pb, secPerBeat) {
   if (!run || run.over) return null;
   const w = WINDOW / secPerBeat;
   let best = null;
-  for (const c of run.calls) if (c.ok === null) for (const tg of c.targets) {
+  for (const c of run.calls) if (c.ok === null && !c.demo) for (const tg of c.targets) {
     if (tg.got === null && Math.abs(pb - tg.beat) <= w && (!best || Math.abs(pb - tg.beat) < Math.abs(pb - best.beat))) best = tg;
   }
   if (best) {
@@ -102,7 +121,7 @@ export function pressKey(sign, pb, secPerBeat) {
     best.pressed = sign;
     return best.got;
   }
-  const c = run.calls.find((c) => c.ok === null && c.targets.length && pb >= c.targets[0].beat - w && pb <= c.targets.at(-1).beat + w);
+  const c = run.calls.find((c) => c.ok === null && !c.demo && c.targets.length && pb >= c.targets[0].beat - w && pb <= c.targets.at(-1).beat + w);
   if (!c) return null;
   c.wrong.push({ beat: pb, sign });
   return 'wrong';
@@ -111,20 +130,21 @@ export function pressKey(sign, pb, secPerBeat) {
 export const score = () => run.calls.filter((c) => c.ok).length;
 
 // ------------------------------------------------------------ drawing
-const HIT = ['#1c4a1c', '#a8e878'], BAD = ['#5a1418', '#ff7a6a'], TODO = ['#2e1c20', '#f2e6cc'];
+const HIT = ['#1c4a1c', '#a8e878'], BAD = ['#5a1418', '#ff7a6a'], TODO = ['#2e1c20', '#f2e6cc'], SHOWN = ['#6a4410', '#ffe890'];
 
 // The keys over the count strip (8 boxes cw px apart from x0, top y). Box n
 // shows count n of the bar that has it within the 2 counts behind b and the
 // 6 ahead, so the next move's keys show up behind the cursor once it's
 // called; with no key there, what you danced on that count in the bar before
-// stays. Keys still to dance show only with prefs.showKeys; what you pressed
-// always shows, green if it was right and red if not, and a missed key is a
-// red ×.
+// stays. Keys still to dance show only if their call says so (show, or
+// else prefs.showKeys); what you pressed always shows, green if it was right
+// and red if not, and a missed key is a red ×. A demo's keys light up gold
+// as they play.
 export function drawKeys(ctx, b, x0, y, cw) {
   if (!run) return;
-  const targets = new Map(), wrong = new Map();
+  const targets = new Map(), wrong = new Map(), owner = new Map();
   for (const c of run.calls) {
-    for (const tg of c.targets) targets.set(tg.beat, tg);
+    for (const tg of c.targets) { targets.set(tg.beat, tg); owner.set(tg.beat, c); }
     for (const p of c.wrong) wrong.set(Math.round(p.beat), p);
   }
   const has = (beat) => targets.has(beat) || wrong.has(beat);
@@ -135,7 +155,8 @@ export function drawKeys(ctx, b, x0, y, cw) {
     else if (tg?.got === 'hit') { look = HIT; sign = tg.sign; }
     else if (tg?.got === 'wrong') { look = BAD; sign = tg.pressed; }
     else if (tg?.got === 'miss') { look = BAD; sign = '×'; }
-    else if (tg && prefs.showKeys) { look = TODO; sign = tg.sign; }
+    else if (tg?.got === 'shown') { look = SHOWN; sign = tg.sign; }
+    else if (tg && (owner.get(beat).show ?? prefs.showKeys)) { look = TODO; sign = tg.sign; }
     if (!look) continue;
     ctx.fillStyle = OUTLINE; ctx.fillRect(x, y, cw - 2, 19);
     ctx.fillStyle = look[0]; ctx.fillRect(x + 1, y + 1, cw - 4, 17);
@@ -145,7 +166,7 @@ export function drawKeys(ctx, b, x0, y, cw) {
 
 // How it's going, under the move's name.
 export function drawProgress(ctx) {
-  if (!run || run.over) return;
+  if (run?.kind !== 'rueda' || run.over) return;
   drawText(ctx, `${run.level.name} · MOVE ${Math.max(1, run.calls.length)}/${run.plan.length} · ${score()} RIGHT`, 9, 34, '#c0a888', 1, OUTLINE);
   if (!prefs.showKeys) drawText(ctx, 'KEYS HIDDEN (K)', 9, 44, '#8a7868', 1, OUTLINE);
 }
@@ -165,5 +186,5 @@ export function drawResults(ctx) {
     drawText(ctx, MOVES[c.id].name, x0 + 24, yy, CREAM, 1, OUTLINE);
     drawText(ctx, mark, x0 + w - 24 - textWidth(mark), yy, c.ok ? '#a8e878' : '#ff7a6a', 1, OUTLINE);
   });
-  centerText(ctx, 'R: DANCE AGAIN · ESC: BACK', y0 + h - 12, '#c0a888', 1, OUTLINE);
+  centerText(ctx, 'R: AGAIN · C: CLASS · ESC: BACK', y0 + h - 12, '#c0a888', 1, OUTLINE);
 }

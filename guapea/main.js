@@ -7,21 +7,24 @@
 // press Space: the whole rueda dances it from the next 1, then goes back to
 // the guapea.
 //
-// This file runs the game: the beat, the calls, each frame, the HUD, the
-// moves list, the keys and the tune panel. The moves are in moves.js and
-// figures/, the bodies in body.js, the hands in hands.js.
+// This file runs the game: the beat, the calls, the scene (the plaza, or the
+// class at the dance school), each frame, the HUD, the moves list, the keys
+// and the tune panel. The moves are in moves.js and figures/, the bodies in
+// body.js, the hands in hands.js, the rueda game in game.js and the class in
+// school.js.
 
 import { OUTLINE, body, build, dancers, follows, leads } from './body.js';
 import { arm, drawDancer, spr, spring } from './draw.js';
 import { GUAPEA } from './figures/guapea.js';
 import { centerText, drawText, textWidth } from './font.js';
-import { KEY, LEVEL, drawKeys, drawProgress, drawResults, prefs, pressKey, run, score, startRueda, stopRueda, updateRueda } from './game.js';
+import { KEY, LEVEL, drawKeys, drawProgress, drawResults, prefs, pressKey, run, score, startClass, startRueda, stopRueda, updateRueda } from './game.js';
 import { clapHands, crossPrep, hands, palms, reach, shineHands, sparks } from './hands.js';
 import { P, SPEC, q } from './knobs.js';
 import { H, OY, TAU, TO_CAM, W, depth, mod, proj, v3 } from './math.js';
 import { MOVES } from './moves.js';
 import { Music } from './music.js';
 import { CREAM, FLASH, GOLD, bg, buildPlaza, pack, ringPixels, strands } from './plaza.js';
+import { CLASS_COUPLES, advance, dancing, drawLesson, drawMarks, judged, lesson, profe, school, startLesson, stopLesson, talking, teaching } from './school.js';
 import { callAt, callableFrom, figureAt, fold, nextState, shiftBefore, stateAt, timeline } from './timeline.js';
 
 // ------------------------------------------------------------ game state
@@ -31,6 +34,7 @@ let only = null; // for the tools (window.rueda.only): draw just the dancers it 
 const beatNow = () => frozen ?? music.beat();
 const state = {
   mode: q.has('play') || frozen !== null ? 'play' : 'title',
+  scene: 'plaza', // or 'class'
   role: q.get('role') === 'follow' ? 'follow' : 'lead',
   move: MOVES[q.get('move')] ? q.get('move') : 'dame',
   startedAt: -99, calledAt: -99, half: false, muted: false,
@@ -106,11 +110,42 @@ function start() {
   if (state.muted) music.out.gain.value = 0;
 }
 
-// R: dance a rueda (game.js), from the title too.
+// R: dance a rueda (game.js), from the title or the class too.
 function dance() {
   if (state.mode === 'title') start();
+  if (state.scene === 'class') leaveClass();
   startRueda(music.beat());
   music.sfx('select');
+}
+// C: go to class (school.js).
+function goToClass() {
+  if (state.mode === 'title') start();
+  stopRueda();
+  setScene('class');
+  startClass();
+  startLesson();
+  music.sfx('select');
+}
+function leaveClass() {
+  stopLesson();
+  stopRueda();
+  setScene('plaza');
+}
+// SPACE in class: the profe goes on.
+function profeGoesOn() {
+  const r = advance(music.beat(), state.move);
+  if (r === 'rueda') return dance();
+  if (r) music.sfx('select');
+}
+// The plaza has the tune panel's couples; the class, four in the studio.
+function setScene(scene) {
+  state.scene = scene;
+  particles = [];
+  rebuild();
+}
+function rebuild() {
+  build(state.scene === 'class' ? CLASS_COUPLES : P.couples);
+  buildPlaza(state.scene === 'class');
 }
 // What the rueda game says happened this frame: the caller's calls, each
 // move as it's judged, and the end.
@@ -118,11 +153,12 @@ let flash = null; // ¡ESO! or ¡UY! over the keys, as a move is judged
 function rueda(b) {
   for (const ev of updateRueda(b, 60 / music.bpm)) {
     if (ev.call) shout(MOVES[ev.call].say);
-    if (ev.judged) {
+    if (ev.judged && !ev.judged.demo) {
       flash = { ok: ev.judged.ok, at: b };
       music.sfx(ev.judged.ok ? 'perfect' : 'nope');
       if (ev.judged.ok) { shake = 0.6; puff(player().pose.ankleO, 10, '#f0d0a0', 30); }
     }
+    if (ev.judged && run.kind === 'class') judged(ev.judged, b);
   }
 }
 
@@ -153,6 +189,16 @@ function scheduleClaps(b) {
     if (at > music.ctx.currentTime - 0.03) music.sfx('clap', at);
   }
 }
+// In the class's demo the keys play themselves: a tick on each arrow's count
+// (a clap is the class clapping), scheduled ahead the same way.
+function scheduleTicks() {
+  for (const c of run?.calls ?? []) if (c.demo) for (const tg of c.targets) {
+    const at = music.timeOf(tg.beat);
+    if (tg.ticked || tg.sign === '*' || at > music.ctx.currentTime + 0.15) continue;
+    tg.ticked = true;
+    if (at > music.ctx.currentTime - 0.03) music.sfx('key', at);
+  }
+}
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -167,7 +213,7 @@ function frame(now) {
   }
   poseAll(b, frozen !== null ? 0 : dt);
   if (frozen === null && lastB !== null && b - lastB < 4) for (let k = Math.floor(lastB) + 1; k <= Math.floor(b); k++) onBeat(k);
-  if (frozen === null && music.ctx) scheduleClaps(b);
+  if (frozen === null && music.ctx) { scheduleClaps(b); scheduleTicks(); }
   if (frozen === null) rueda(b);
   lastB = b;
   render(b, dt);
@@ -256,11 +302,18 @@ function hud(b, t, cnt) {
   // The big name over the circle on a move's 1 says it instead.
   if (!(now?.bar === 0 && t < 1.2)) drawText(ctx, now ? MOVES[now.id].name : GUAPEA.name, 9, 24, now ? GOLD[2] : CREAM, 1, OUTLINE);
 
-  // Marker over your head.
-  const hp = proj(v3(B.head.x, B.head.y, B.head.z + (me.lead ? 13 : 9)));
+  // Marker over your head, or in the class's small circle, where that's
+  // over the dancers across it, under your feet.
   const bob = t % 1 < 0.2 ? 1 : 0;
-  drawText(ctx, '1P', Math.round(hp.x) - 5, Math.round(hp.y) - 9 + bob, GOLD[2], 1, OUTLINE);
-  drawText(ctx, '▼', Math.round(hp.x) - 2, Math.round(hp.y) - 1 + bob, GOLD[2], 1, OUTLINE);
+  if (state.scene === 'class') {
+    const fp = proj(v3(B.pelvis.x, B.pelvis.y, 0));
+    drawText(ctx, '▲', Math.round(fp.x) - 2, Math.round(fp.y) + 8 - bob, GOLD[2], 1, OUTLINE);
+    drawText(ctx, '1P', Math.round(fp.x) - 5, Math.round(fp.y) + 16 - bob, GOLD[2], 1, OUTLINE);
+  } else {
+    const hp = proj(v3(B.head.x, B.head.y, B.head.z + (me.lead ? 13 : 9)));
+    drawText(ctx, '1P', Math.round(hp.x) - 5, Math.round(hp.y) - 9 + bob, GOLD[2], 1, OUTLINE);
+    drawText(ctx, '▼', Math.round(hp.x) - 2, Math.round(hp.y) - 1 + bob, GOLD[2], 1, OUTLINE);
+  }
 
   if (state.mode === 'title') return title(b);
 
@@ -273,7 +326,7 @@ function hud(b, t, cnt) {
   }
 
   // The move's name over the circle on its 1; otherwise a big 1 and 5 in
-  // the middle of the circle.
+  // the middle of the circle, but not the class's, which the dancers fill.
   if (now?.bar === 0 && t < 1.2) {
     // A long name goes on two lines so it clears the corners of the HUD.
     // Split at the space that leaves the shorter longest line.
@@ -282,7 +335,7 @@ function hud(b, t, cnt) {
     const lines = textWidth(text, 4) > W - 140 && cut > 0 ? [text.slice(0, cut), text.slice(cut + 1)] : [text];
     const s = t < 0.08 && lines.length === 1 ? 5 : 4;
     if (t < 0.6 || Math.floor(b * 6) % 2 === 0) lines.forEach((line, i) => centerText(ctx, line, 12 - (s - 4) * 2 + i * (7 * s + 4), GOLD, s, OUTLINE, { shadow: OUTLINE }));
-  } else if ((cnt === 0 || cnt === 4) && t % 4 < 0.45) {
+  } else if (state.scene === 'plaza' && (cnt === 0 || cnt === 4) && t % 4 < 0.45) {
     const s = t % 4 < 0.08 ? 5 : 4;
     centerText(ctx, String(cnt + 1), OY - 28 - (s - 4) * 3, cnt === 0 ? GOLD : CREAM, s, OUTLINE, { shadow: OUTLINE });
   }
@@ -303,7 +356,14 @@ function hud(b, t, cnt) {
   drawResults(ctx);
   drawText(ctx, `1P ${state.role === 'lead' ? 'LEAD' : 'FOLLOW'}`, 8, H - 20, GOLD[2], 1, OUTLINE);
   drawText(ctx, state.half ? '½× PRÁCTICA' : '', 8, H - 10, '#a8e878', 1, OUTLINE);
-  const idle = !run && !next && (!now || now.loop) && b - Math.max(state.calledAt, state.startedAt) > 12;
+  if (state.scene === 'class') {
+    // The profe, marked over his head unless his bubble points at him.
+    const pb = profe().pose, ph = proj(v3(pb.head.x, pb.head.y, pb.head.z + 13));
+    if (!talking()) drawText(ctx, 'PROFE ▼', Math.round(ph.x) - 17, Math.round(ph.y) - 9 + bob, CREAM, 1, OUTLINE);
+    drawMarks(ctx, b, x0, y0, cw);
+    drawLesson(ctx, b, ph, state.move);
+  }
+  const idle = state.scene === 'plaza' && !run && !next && (!now || now.loop) && b - Math.max(state.calledAt, state.startedAt) > 12;
   if (idle && Math.floor(b * 2) % 2 === 0) centerText(ctx, `SPACE: CALL ¡${MOVES[state.move].name}!`, H - 33, CREAM, 1, OUTLINE);
   if (b - state.startedAt < 4 && b - state.startedAt >= 0) centerText(ctx, '¡A BAILAR!', 12, GOLD, 4, OUTLINE, { shadow: OUTLINE });
 }
@@ -317,7 +377,7 @@ function title(b) {
   const sel = (role, text, x) => drawText(ctx, text, x, H - 34, state.role === role ? (blink ? GOLD : '#f8d040') : '#7a6a60', 2, OUTLINE);
   sel('lead', '◄ LEAD', ROLE_HIT.lead[0]);
   sel('follow', 'FOLLOW ►', ROLE_HIT.follow[0]);
-  if (blink) centerText(ctx, 'SPACE: DANCE · R: DANCE A RUEDA', H - 12, CREAM, 1, OUTLINE);
+  if (blink) centerText(ctx, 'C: GO TO CLASS · R: DANCE A RUEDA · SPACE: FREE DANCE', H - 12, CREAM, 1, OUTLINE);
   drawText(ctx, 'T: TUNE THE FEEL', W - 8 - textWidth('T: TUNE THE FEEL'), 8, '#c0a888', 1, OUTLINE);
 }
 
@@ -325,19 +385,20 @@ function title(b) {
 const lib = document.getElementById('moves');
 let libKey = '', libMove = '', libState = '';
 // The list shows only the moves that can be called next: from the guapea,
-// from arriba or from adentro y afuera. Each keeps its own pick, so after a
-// dile que no the pick from before arriba is back.
+// from arriba or from adentro y afuera. In class it shows the moves the profe
+// teaches, the ones with keys. Each keeps its own pick, so after a dile que
+// no the pick from before arriba is back.
 const picks = {};
 
-const available = (st) => Object.values(MOVES).filter((mv) => callableFrom(mv, st)).map((mv) => mv.id);
-const STATE_NAME = { guapea: 'Guapea', arriba: 'Arriba', adentro: 'Adentro y afuera' };
+const available = (st) => Object.values(MOVES).filter((mv) => (st === 'class' ? mv.keys : callableFrom(mv, st))).map((mv) => mv.id);
+const HEADING = { guapea: 'Guapea – available moves', arriba: 'Arriba – available moves', adentro: 'Adentro y afuera – available moves', class: 'Class – moves to learn' };
 
 function buildLibrary(st) {
   if (libState) picks[libState] = state.move;
   libState = st;
   const ids = available(st);
   state.move = ids.includes(picks[st]) ? picks[st] : ids.includes(state.move) ? state.move : ids[0];
-  lib.querySelector('#avail').textContent = `${STATE_NAME[st]} – available moves`;
+  lib.querySelector('#avail').textContent = HEADING[st];
   const list = lib.querySelector('ol');
   list.innerHTML = '';
   ids.map((id) => MOVES[id]).forEach((mv, i) => {
@@ -352,11 +413,14 @@ function select(id) {
   if (id !== state.move) music.sfx('select');
   state.move = id;
 }
-// Marks the selected move, and the one dancing now or next.
+// Marks the selected move, and the one dancing now or next; in class, the
+// one the profe is teaching and the ones you've learned.
 function syncLibrary(b) {
-  const st = nextState(b);
+  const st = state.scene === 'class' ? 'class' : nextState(b);
   if (st !== libState) buildLibrary(st);
-  const m = Math.floor(b / 8), now = callAt(m)?.id, next = timeline.get(m + 1), key = `${state.move}|${now}|${next}`;
+  const m = Math.floor(b / 8), now = callAt(m)?.id, next = timeline.get(m + 1);
+  const tag = (id) => (st === 'class' ? (id === teaching() ? 'NOW' : school.learned.has(id) ? 'LEARNED' : '') : id === now ? 'NOW' : id === next ? 'NEXT' : '');
+  const key = `${state.move}|${available(st).map(tag)}`;
   if (key === libKey) return;
   libKey = key;
   // A move picked with a key may be below the fold of the list.
@@ -364,7 +428,7 @@ function syncLibrary(b) {
   for (const btn of lib.querySelectorAll('button[data-move]')) {
     const id = btn.dataset.move;
     btn.classList.toggle('on', id === state.move);
-    btn.querySelector('i').textContent = id === now ? 'NOW' : id === next ? 'NEXT' : '';
+    btn.querySelector('i').textContent = tag(id);
   }
 }
 
@@ -373,12 +437,22 @@ function setRole(role) { state.role = role; }
 addEventListener('keydown', (e) => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'INPUT') return;
   const k = e.code, ids = available(libState);
+  // The key's beat when it was pressed, which may be a little before this
+  // runs.
+  const press = () => pressKey(KEY[k], music.beat() - ((performance.now() - e.timeStamp) / 1000) * (music.bpm / 60), 60 / music.bpm);
   if (k === 'KeyR' || (run?.over && (k === 'Space' || k === 'Enter'))) { e.preventDefault(); return dance(); }
+  if (k === 'KeyC' && state.scene !== 'class') return goToClass();
+  if (k === 'Escape' && state.scene === 'class') return leaveClass();
   if (k === 'Escape' && run) return stopRueda();
-  if (run && !run.over) {
-    // The key's beat when it was pressed, which may be a little before this
-    // runs.
-    if (KEY[k]) { e.preventDefault(); pressKey(KEY[k], music.beat() - ((performance.now() - e.timeStamp) / 1000) * (music.bpm / 60), 60 / music.bpm); return; }
+  // In class the arrows and SPACE dance when it's your turn; otherwise SPACE
+  // has the profe go on, and ▲ ▼ and the numbers pick a move to practice.
+  if (state.scene === 'class') {
+    if (KEY[k]) e.preventDefault();
+    if (KEY[k] && dancing()) return press();
+    if (k === 'Space' || k === 'Enter') return profeGoesOn();
+    if (!['KeyM', 'KeyS', 'KeyT', 'ArrowUp', 'ArrowDown'].includes(k) && !/^Digit[0-9]$/.test(k)) return;
+  } else if (run && !run.over) {
+    if (KEY[k]) { e.preventDefault(); press(); return; }
     if (k === 'KeyK') { prefs.showKeys = !prefs.showKeys; return; }
     if (!['KeyM', 'KeyS', 'KeyT'].includes(k)) return;
   }
@@ -401,25 +475,32 @@ canvas.addEventListener('pointerdown', (e) => {
   if (state.mode === 'title' && y > H - 48) {
     for (const [role, [x0, x1]] of Object.entries(ROLE_HIT)) if (x >= x0 && x <= x1) return setRole(role);
   }
+  if (state.scene === 'class') return profeGoesOn();
   if (run?.over) return dance();
   if (!run) call();
 });
 
-// The rueda button over the moves list, and what it says.
-const gameBox = document.getElementById('game'), playBtn = document.getElementById('play');
-playBtn.addEventListener('click', (e) => { e.currentTarget.blur(); if (run && !run.over) stopRueda(); else dance(); });
+// The class and rueda buttons over the moves list, and what they say.
+const gameBox = document.getElementById('game'), playBtn = document.getElementById('play'), classBtn = document.getElementById('class');
+const inRueda = () => run?.kind === 'rueda' && !run.over;
+playBtn.addEventListener('click', (e) => { e.currentTarget.blur(); if (inRueda()) stopRueda(); else dance(); });
+classBtn.addEventListener('click', (e) => { e.currentTarget.blur(); if (state.scene === 'class') leaveClass(); else goToClass(); });
 let gameKey = '';
 function syncGame() {
   const names = LEVEL.moves.map((id) => MOVES[id].name.toLowerCase()), list = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-  const [button, text] = !run
-    ? ['▶ DANCE A RUEDA', `Beginner: the caller mixes the ${list}. Dance each one with its keys, an arrow or SPACE (a clap) on its counts from its 1. K hides the keys.`]
-    : run.over
-      ? ['▶ DANCE AGAIN', `${score()} of ${run.calls.length} moves right.`]
-      : ['■ STOP', `Move ${Math.max(1, run.calls.length)} of ${run.plan.length}, ${score()} right. K ${prefs.showKeys ? 'hides' : 'shows'} the keys, Esc stops.`];
-  const key = button + text;
+  const [button, text] = state.scene === 'class'
+    ? ['▶ DANCE A RUEDA', `The profe teaches you the moves: watch their keys, dance them with the keys, then from memory. SPACE goes on when he talks.`]
+    : !run
+      ? ['▶ DANCE A RUEDA', `Beginner: the caller mixes the ${list}. Dance each one with its keys, an arrow or SPACE (a clap) on its counts from its 1. K hides the keys.`]
+      : run.over
+        ? ['▶ DANCE AGAIN', `${score()} of ${run.calls.length} moves right.`]
+        : ['■ STOP', `Move ${Math.max(1, run.calls.length)} of ${run.plan.length}, ${score()} right. K ${prefs.showKeys ? 'hides' : 'shows'} the keys, Esc stops.`];
+  const cls = state.scene === 'class' ? ['■ LEAVE CLASS', 'ESC'] : ['▶ GO TO CLASS', 'C'];
+  const key = button + text + cls;
   if (key === gameKey) return;
   gameKey = key;
-  playBtn.innerHTML = `${button}<kbd>${run && !run.over ? 'ESC' : 'R'}</kbd>`;
+  playBtn.innerHTML = `${button}<kbd>${inRueda() ? 'ESC' : 'R'}</kbd>`;
+  classBtn.innerHTML = `${cls[0]}<kbd>${cls[1]}</kbd>`;
   gameBox.querySelector('p').textContent = text;
 }
 
@@ -443,7 +524,7 @@ function buildPanel() {
     input.addEventListener('input', () => {
       P[k] = +input.value; val.textContent = P[k];
       if (k === 'bpm') music.setBpm(P.bpm * (state.half ? 0.5 : 1));
-      if (k === 'couples') { build(); buildPlaza(); }
+      if (k === 'couples') rebuild();
       saveUrl();
     });
     rows.appendChild(row);
@@ -457,7 +538,7 @@ panel.querySelector('[data-copy]').addEventListener('click', async (e) => {
 panel.querySelector('[data-reset]').addEventListener('click', () => {
   for (const [k, [d]] of Object.entries(SPEC)) P[k] = d;
   music.setBpm(P.bpm * (state.half ? 0.5 : 1));
-  build(); buildPlaza(); buildPanel(); saveUrl();
+  rebuild(); buildPanel(); saveUrl();
 });
 
 const stage = document.getElementById('stage');
@@ -490,5 +571,5 @@ fit();
 // For the tools (tools/): pose poses everyone for a beat right away, without
 // drawing; only picks the dancers to draw; proj is the screen position of a
 // point on the floor plan.
-window.rueda = { P, state, music, timeline, moves: MOVES, leads: () => leads, follows: () => follows, seek: (b) => { frozen = b; }, call, pose: (b) => poseAll(b, 0), only: (f) => { only = f; }, proj, game: () => run };
+window.rueda = { P, state, music, timeline, moves: MOVES, leads: () => leads, follows: () => follows, seek: (b) => { frozen = b; }, call, pose: (b) => poseAll(b, 0), only: (f) => { only = f; }, proj, game: () => run, lesson: () => lesson };
 requestAnimationFrame(frame);

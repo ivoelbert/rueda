@@ -217,6 +217,7 @@ export class Music {
     const arp = (notes, step, len, vol = 0.14) => notes.forEach((m, i) => this.lead(t + i * step, m, len, vol));
     switch (kind) {
       case 'select': arp([84], 0, 0.05, 0.1); break;
+      case 'key': arp([91], 0, 0.04, 0.12); break; // a key in the class's demo, on its count
       case 'perfect': arp([84, 88, 91, 96], 0.045, 0.06); break;
       case 'nope': {
         const o = this.osc('sawtooth', 220, t, 0.24, this.gate(t, 0.14, 0.22));

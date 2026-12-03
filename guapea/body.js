@@ -111,8 +111,8 @@ const FRONT = (225 * Math.PI) / 180; // the couple nearest the camera, seen side
 export let leads = [], follows = [], R = 0, SLOT = 0;
 export const dancers = () => leads.concat(follows);
 
-export function build() {
-  const n = P.couples;
+// n couples: the tune panel's, or the class's four.
+export function build(n = P.couples) {
   // A tight circle: the next couple is about as close as your partner.
   R = (n * (DIST + 24)) / TAU;
   SLOT = TAU / n;

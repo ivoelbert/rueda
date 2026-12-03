@@ -134,7 +134,7 @@ function holdCrossed(L, F, g, top, w = 1) {
 // Where every hand goes this frame: each kind of hold has its function,
 // which the figure dancing now picks by what it says about the hands.
 export function hands(b) {
-  const n = P.couples, m = Math.floor(b / 8), t = b - m * 8, s = shiftBefore(m), fig = figureAt(m);
+  const n = leads.length, m = Math.floor(b / 8), t = b - m * 8, s = shiftBefore(m), fig = figureAt(m);
   const prep = figureAt(m + 1).lift ? ramp(t, 6, 7.5) : 0;
   palms = [];
   const win = (w) => (w ? ramp(t, w[0], w[1]) * (1 - ramp(t, w[2], w[3])) : 0);
@@ -422,7 +422,7 @@ function dameHands({ n, t, s, fig, prep }) {
 // Before the sombrero, on 7-8 he takes both her hands, crossed, his right on
 // top; before the setenta, straight.
 export function crossPrep(b) {
-  const n = P.couples, m = Math.floor(b / 8), t = b - m * 8, s = shiftBefore(m + 1), w = ramp(t, 6, 7.2), next = figureAt(m + 1), now = figureAt(m);
+  const n = leads.length, m = Math.floor(b / 8), t = b - m * 8, s = shiftBefore(m + 1), w = ramp(t, 6, 7.2), next = figureAt(m + 1), now = figureAt(m);
   if (w <= 0 || (next.cross ? now.cross : !next.straight || now.straight)) return;
   for (let i = 0; i < n; i++) {
     const L = leads[i].pose, F = follows[mod(i + s, n)].pose;

@@ -1,6 +1,6 @@
 # Rueda
 
-An arcade rueda de casino game by Ivo Elbert. `guapea/` has the moves library, the whole rueda dancing each call, and the first prototype of the game (`guapea/game.js`): a rhythm and memory game where you dance the caller's moves with arrow keys and Space on their counts. Build the game in the steps Ivo agrees to; the school, unlocking levels and which calls usually follow which come when he asks.
+An arcade rueda de casino game by Ivo Elbert. `guapea/` has the moves library, the whole rueda dancing each call, and the first prototype of the game: a rhythm and memory game where you dance the caller's moves with arrow keys and Space on their counts, in a rueda (`guapea/game.js`) or in class with the profe (`guapea/school.js`). Build the game in the steps Ivo agrees to; the "new!" badges for moves you've seen, unlocking levels and which calls usually follow which come when he asks.
 
 ## Working with Ivo
 
