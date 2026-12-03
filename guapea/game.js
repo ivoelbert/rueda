@@ -6,8 +6,8 @@
 // the guapea between moves don't count.
 //
 // Two ways to dance: a rueda (startRueda), where the caller calls the level's
-// moves and you get a score at the end, its keys shown over the count strip
-// (K hides them); and the class (school.js), where the teacher calls one
+// moves, you dance them from memory and you get a score at the end; and the
+// class (school.js), where the teacher calls one
 // move at a time (teach) to show it to you and have you dance it. The
 // screens around them are in screens.js.
 
@@ -31,11 +31,10 @@ export const keysOf = (id) => [...(MOVES[id].keys ?? '').replace(/ /g, '')].flat
 // far, each with its keys (targets) as you've danced them (got: hit, wrong
 // or miss, or shown in a demo, where they play themselves) and the keys
 // pressed out of place (wrong); next, the call to make on the 5 before its
-// measure (m). A call's keys show before you dance them if its show says so,
-// or else if prefs.showKeys does. A rueda also has its level, and plan, the
-// moves the caller will call.
+// measure (m). A call's keys show before you dance them only if its show
+// says so, as in class; a rueda's never do. A rueda also has its level, and
+// plan, the moves the caller will call.
 export let run = null;
-export const prefs = { showKeys: true };
 
 // A plan with every move of the level once, in a random order, then random
 // ones, never the same twice in a row.
@@ -137,8 +136,8 @@ const HIT = ['#1c4a1c', '#a8e878'], BAD = ['#5a1418', '#ff7a6a'], TODO = ['#2e1c
 // shows count n of the bar that has it within the 2 counts behind b and the
 // 6 ahead, so the next move's keys show up behind the cursor once it's
 // called; with no key there, what you danced on that count in the bar before
-// stays. Keys still to dance show only if their call says so (show, or
-// else prefs.showKeys); what you pressed always shows, green if it was right
+// stays. Keys still to dance show only if their call says so (show); what
+// you pressed always shows, green if it was right
 // and red if not, and a missed key is a red ×. A demo's keys light up gold
 // as they play.
 export function drawKeys(ctx, b, x0, y, cw) {
@@ -157,7 +156,7 @@ export function drawKeys(ctx, b, x0, y, cw) {
     else if (tg?.got === 'wrong') { look = BAD; sign = tg.pressed; }
     else if (tg?.got === 'miss') { look = BAD; sign = '×'; }
     else if (tg?.got === 'shown') { look = SHOWN; sign = tg.sign; }
-    else if (tg && (owner.get(beat).show ?? prefs.showKeys)) { look = TODO; sign = tg.sign; }
+    else if (tg && owner.get(beat).show) { look = TODO; sign = tg.sign; }
     if (!look) continue;
     ctx.fillStyle = OUTLINE; ctx.fillRect(x, y, cw - 2, 19);
     ctx.fillStyle = look[0]; ctx.fillRect(x + 1, y + 1, cw - 4, 17);
@@ -169,7 +168,6 @@ export function drawKeys(ctx, b, x0, y, cw) {
 export function drawProgress(ctx) {
   if (run?.kind !== 'rueda' || run.over) return;
   drawText(ctx, `${run.level.name} · MOVE ${Math.max(1, run.calls.length)}/${run.plan.length} · ${score()} RIGHT`, 9, 34, '#c0a888', 1, OUTLINE);
-  if (!prefs.showKeys) drawText(ctx, 'KEYS HIDDEN (K)', 9, 44, '#8a7868', 1, OUTLINE);
 }
 
 // The score at the end, over the circle.

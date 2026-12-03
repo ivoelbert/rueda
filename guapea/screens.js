@@ -10,7 +10,7 @@
 import { OUTLINE } from './body.js';
 import { drawDancer, spr } from './draw.js';
 import { centerText, drawText } from './font.js';
-import { KEY, LEVEL, prefs, pressKey, run, score, startClass, startRueda, stopRueda } from './game.js';
+import { KEY, LEVEL, pressKey, run, score, startClass, startRueda, stopRueda } from './game.js';
 import { H, W, mod, proj, v3 } from './math.js';
 import { MOVES } from './moves.js';
 import { CREAM, GOLD } from './plaza.js';
@@ -124,7 +124,6 @@ const KEYS = {
       if (k === 'KeyR') { startRueda(beatNow()); startedAt = beatNow(); music.sfx('select'); }
       else if (isGo(k)) go('menu');
     } else if (KEY[k]) press(k, e);
-    else if (k === 'KeyK') prefs.showKeys = !prefs.showKeys;
   },
 };
 // A dance key, at the beat it was pressed, which may be a little before
@@ -214,8 +213,8 @@ const DRAW = {
       centerText(ctx, `RUEDA · ${LEVEL.name}`, y0 + 10, GOLD, 2, OUTLINE);
       centerText(ctx, `THE CALLER CALLS ${LEVEL.calls} MOVES, ON THE 5:`, y0 + 32, CREAM, 1, OUTLINE);
       centerText(ctx, LEVEL.moves.map((id) => MOVES[id].name).join(' · '), y0 + 44, GOLD[2], 1, OUTLINE);
-      centerText(ctx, 'DANCE EACH ONE WITH ITS KEYS FROM ITS 1.', y0 + 58, CREAM, 1, OUTLINE);
-      centerText(ctx, top !== undefined ? `K HIDES THE KEYS · BEST ${top} OF ${LEVEL.calls}` : 'K HIDES THE KEYS', y0 + 70, DIM, 1, OUTLINE);
+      centerText(ctx, 'DANCE EACH ONE FROM ITS 1, FROM MEMORY:', y0 + 58, CREAM, 1, OUTLINE);
+      centerText(ctx, top !== undefined ? `NO KEYS ON SCREEN · BEST ${top} OF ${LEVEL.calls}` : 'NO KEYS ON SCREEN', y0 + 70, DIM, 1, OUTLINE);
       if (blink(500)) centerText(ctx, 'SPACE: ¡A BAILAR!', y0 + 88, GOLD, 2, OUTLINE);
     } else if (b - startedAt < 4) centerText(ctx, '¡A BAILAR!', 12, GOLD, 4, OUTLINE, { shadow: OUTLINE });
   },
