@@ -39,17 +39,17 @@ const welcome = () => [
   { say: tr('EVERY MOVE HAS ITS KEYS: THE ARROWS, AND SPACE FOR A CLAP, EACH ON ITS COUNT.', 'CADA FIGURA TIENE SUS TECLAS: LAS FLECHAS, Y ESPACIO PARA UN APLAUSO, CADA UNA EN SU TIEMPO.') },
 ];
 const lessonOf = (id) => [
-  { say: tr(`THIS IS THE ${MOVES[id].name}. WATCH ITS KEYS. I CALL IT ON THE 5.`, `AHORA, ${MOVES[id].name}. MIRA SUS TECLAS: LA CANTO EN EL 5.`) },
+  { say: tr(`THIS IS THE ${MOVES[id].name}. WATCH ITS KEYS. I CALL IT ON THE 5.`, `AHORA, ${MOVES[id].name}. MIRÁ SUS TECLAS: LA CANTO EN EL 5.`) },
   { dance: id, as: 'demo' },
-  { say: tr(`YOUR TURN! THE ${MOVES[id].name}, WITH THE KEYS.`, `¡TE TOCA! ${MOVES[id].name}, CON LAS TECLAS.`) },
+  { say: tr(`YOUR TURN! THE ${MOVES[id].name}, WITH THE KEYS.`, `¡DALE, TE TOCA! ${MOVES[id].name}, CON LAS TECLAS.`) },
   { dance: id, as: 'keys' },
   { say: tr('¡ESO! NOW FROM MEMORY: NO KEYS THIS TIME.', '¡ESO! AHORA DE MEMORIA: ESTA VEZ SIN TECLAS.') },
   { dance: id, as: 'memory' },
-  { say: tr(`¡ESO! NOW YOU KNOW THE ${MOVES[id].name}.`, `¡ESO! YA SABES BAILAR ${MOVES[id].name}.`) },
+  { say: tr(`¡ESO! NOW YOU KNOW THE ${MOVES[id].name}.`, `¡ESO! YA SABÉS BAILAR ${MOVES[id].name}.`) },
 ];
 // After a miss: the move again, then the same try.
 const again = (s) => [
-  { say: tr('¡UY! WATCH IT AGAIN.', '¡UY! MÍRALA OTRA VEZ.') },
+  { say: tr('¡UY! WATCH IT AGAIN.', '¡UY! MIRALA OTRA VEZ.') },
   { dance: s.dance, as: 'demo' },
   { say: s.as === 'keys' ? tr('AGAIN, WITH THE KEYS.', 'OTRA VEZ, CON LAS TECLAS.') : tr('AGAIN, FROM MEMORY.', 'OTRA VEZ, DE MEMORIA.') },
   { dance: s.dance, as: s.as },
@@ -63,7 +63,7 @@ export function startLesson() {
   const todo = LEVEL.moves.filter((id) => !profile.learned.includes(id)), steps = [];
   if (!profile.welcomed) steps.push(...welcome(), { say: tr(`LET'S LEARN THE ${names(todo)}.`, `VAMOS A APRENDER: ${names(todo)}.`) });
   else if (todo.length) steps.push({ say: tr(`WELCOME BACK! LET'S GO ON WITH THE ${names(todo)}.`, `¡QUÉ BUENO VERTE! SIGAMOS CON ${names(todo)}.`) }, MUSIC);
-  if (todo.length) steps.push(...todo.flatMap(lessonOf), { say: tr(`¡MUY BIEN! YOU KNOW THE ${names(LEVEL.moves)}. NOW, A REAL RUEDA!`, `¡MUY BIEN! YA SABES ${names(LEVEL.moves)}. ¡AHORA, UNA RUEDA DE VERDAD!`), then: 'rueda' });
+  if (todo.length) steps.push(...todo.flatMap(lessonOf), { say: tr(`¡MUY BIEN! YOU KNOW THE ${names(LEVEL.moves)}. NOW, A REAL RUEDA!`, `¡MUY BIEN! YA SABÉS ${names(LEVEL.moves)}. ¡AHORA, UNA RUEDA DE VERDAD!`), then: 'rueda' });
   else steps.push(PICK);
   profile.welcomed = true;
   save();
@@ -112,7 +112,7 @@ export function judged(c, b) {
 }
 
 // ------------------------------------------------------------ drawing
-const DOING = { demo: tr('WATCH THE KEYS', 'MIRA LAS TECLAS'), keys: tr('YOUR TURN: WITH THE KEYS', 'TE TOCA: CON LAS TECLAS'), memory: tr('YOUR TURN: FROM MEMORY', 'TE TOCA: DE MEMORIA') };
+const DOING = { demo: tr('WATCH THE KEYS', 'MIRÁ LAS TECLAS'), keys: tr('YOUR TURN: WITH THE KEYS', 'TE TOCA: CON LAS TECLAS'), memory: tr('YOUR TURN: FROM MEMORY', 'TE TOCA: DE MEMORIA') };
 const BUBBLE = '#f2e6cc', COLS = 34;
 // On the wall clock, since the beat holds still until the band plays.
 const blink = () => Math.floor(performance.now() / 400) % 2 === 0;

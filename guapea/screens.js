@@ -137,9 +137,9 @@ function press(k, e) {
 function menuItems() {
   const top = profile.best[LEVEL.id], best = top === undefined ? '' : tr(` · BEST ${top} OF ${LEVEL.calls}`, ` · RÉCORD ${top} DE ${LEVEL.calls}`);
   return [
-    { to: 'rueda', label: tr('DANCE A RUEDA', 'BAILAR UNA RUEDA'), sub: !learnedAll() ? tr('LEARN ITS MOVES IN CLASS FIRST', 'APRENDE SUS FIGURAS EN CLASE') : LEVEL.name + best, locked: !learnedAll() },
-    { to: 'class', label: tr('GO TO CLASS', 'IR A CLASE'), sub: tr('LEARN AND PRACTICE THE MOVES', 'APRENDE Y PRACTICA LAS FIGURAS') },
-    { to: 'dancer', label: yourDancer(), sub: tr('CHANGE HOW YOU LOOK', 'CAMBIA CÓMO TE VES') },
+    { to: 'rueda', label: tr('DANCE A RUEDA', 'BAILAR UNA RUEDA'), sub: !learnedAll() ? tr('LEARN ITS MOVES IN CLASS FIRST', 'APRENDÉ SUS FIGURAS EN CLASE') : LEVEL.name + best, locked: !learnedAll() },
+    { to: 'class', label: tr('GO TO CLASS', 'IR A CLASE'), sub: tr('LEARN AND PRACTICE THE MOVES', 'APRENDÉ Y PRACTICÁ LAS FIGURAS') },
+    { to: 'dancer', label: yourDancer(), sub: tr('CHANGE HOW YOU LOOK', 'CAMBIÁ CÓMO TE VES') },
   ];
 }
 
@@ -162,7 +162,7 @@ const DRAW = {
   title(ctx) {
     centerText(ctx, 'RUEDA', 4, GOLD, 5, OUTLINE, { shadow: OUTLINE });
     centerText(ctx, 'DE CASINO', H - 62, CREAM, 2, OUTLINE);
-    if (blink(500)) centerText(ctx, saved() ? tr('PRESS SPACE TO GO ON', 'PULSA ESPACIO PARA SEGUIR') : tr('PRESS SPACE', 'PULSA ESPACIO'), H - 38, GOLD, 2, OUTLINE);
+    if (blink(500)) centerText(ctx, saved() ? tr('PRESS SPACE TO GO ON', 'APRETÁ ESPACIO PARA SEGUIR') : tr('PRESS SPACE', 'APRETÁ ESPACIO'), H - 38, GOLD, 2, OUTLINE);
     if (saved()) centerText(ctx, tr('N: NEW GAME', 'N: PARTIDA NUEVA'), H - 14, DIM, 1, OUTLINE);
   },
 
@@ -215,7 +215,7 @@ const DRAW = {
       centerText(ctx, `RUEDA · ${LEVEL.name}`, y0 + 10, GOLD, 2, OUTLINE);
       centerText(ctx, tr(`THE CALLER CALLS ${LEVEL.calls} MOVES, ON THE 5:`, `EL CANTANTE CANTA ${LEVEL.calls} FIGURAS, EN EL 5:`), y0 + 32, CREAM, 1, OUTLINE);
       centerText(ctx, LEVEL.moves.map((id) => MOVES[id].name).join(' · '), y0 + 44, GOLD[2], 1, OUTLINE);
-      centerText(ctx, tr('DANCE EACH ONE FROM ITS 1, FROM MEMORY:', 'BAILA CADA UNA DESDE SU 1, DE MEMORIA:'), y0 + 58, CREAM, 1, OUTLINE);
+      centerText(ctx, tr('DANCE EACH ONE FROM ITS 1, FROM MEMORY:', 'BAILÁ CADA UNA DESDE SU 1, DE MEMORIA:'), y0 + 58, CREAM, 1, OUTLINE);
       const best = top === undefined ? '' : tr(` · BEST ${top} OF ${LEVEL.calls}`, ` · RÉCORD ${top} DE ${LEVEL.calls}`);
       centerText(ctx, tr('NO KEYS ON SCREEN', 'SIN TECLAS EN PANTALLA') + best, y0 + 70, DIM, 1, OUTLINE);
       if (blink(500)) centerText(ctx, tr('SPACE: ¡A BAILAR!', 'ESPACIO: ¡A BAILAR!'), y0 + 88, GOLD, 2, OUTLINE);
