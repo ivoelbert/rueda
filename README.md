@@ -44,12 +44,20 @@ The comment above each figure in `guapea/figures/` says what happens on every co
 - The tune panel's sliders (tempo, bounce, straight legs, hips, step size, arm swing, styling, timing, springiness, looseness, couples) are saved in the URL, so a tuned version can be shared as a link.
 - URL options: `?beat=N` freezes the clock at a beat (count 1 is beat 0). `?call=enchufla` queues a move from the second measure (beat 8); a list dances one call after another, each from the measure after `@` or right after the one before, so `?call=arriba,adentro@3,exhibo@5,dilequeno@7` walks arriba, goes in and out from beat 24, has la exhibo on beats 40-47 and the dile que no on beats 56-63. The ids are the keys of `MOVES` in `guapea/moves.js`; `arriba2` and `tarrito2` are those calls out of adentro y afuera, and `exhibo2` is la exhibo out of arriba. `?play=1` skips the title, `?role=follow`, `?move=enchufla` selects a move.
 
+## Dancing a rueda
+
+The first prototype of the game. Press R (or ▶ DANCE A RUEDA above the list) and you're one of the dancers in a Beginner rueda: the caller calls six moves, from dame, enchufla and pelota uno, each on the 5 of a guapea bar. Dance each one from its 1 with its keys: an arrow or Space (a clap) on its counts. The keys show over the count strip, and the list shows each move's keys too. A key counts within 0.1 s of its count; a move is right when every key is on its count and nothing extra is pressed while it lasts. Keys pressed in the guapea between moves don't count. The score comes at the end.
+
+- Keys while dancing: arrows and Space = dance, K = hide or show the keys, Esc = stop, R = dance again at the end. M, S and T work as usual.
+- A move's keys are its `keys` in `guapea/moves.js`, and `guapea/game.js` runs the rueda: the level, the calls, judging the keys, and drawing them.
+
 ## Code
 
 `guapea/` is plain ES modules served as static files, with no build step.
 
-- `main.js`: the game loop, drawing the frame, the HUD, the moves list, the keys, the tune panel, and `window.rueda` for the tools.
-- `moves.js`: the moves library. Each move has its name, its call, its bars, the blurb shown in the list, and where it can be called from (`from`) and what it leads to (`loop`, `to`).
+- `main.js`: the frame loop, drawing the frame, the HUD, the moves list, the keyboard, the tune panel, and `window.rueda` for the tools.
+- `game.js`: the rueda game: the level, the caller, judging your keys, and the keys and score on screen.
+- `moves.js`: the moves library. Each move has its name, its call, its bars, the blurb shown in the list, its keys in the game, and where it can be called from (`from`) and what it leads to (`loop`, `to`).
 - `figures/`: the bars the moves are made of, one figure per bar, by family: `guapea.js` (the guapea, dame, enchufla, doble and pelotas uno to tres), `two-hands.js` (exhíbela, sombrero, dile que no, setenta, setenta corrido, uno), `pelota.js`, `shines.js` (mambo, pelota de 4) and `arriba.js` (dile que si, arriba, the tarritos, adentro y afuera, la exhibo). A figure gives the lead and the follow a path round the circle and footsteps; the formats are explained above `GUAPEA`.
 - `timeline.js`: the calls, which figure dances in which measure, and what the rueda does between moves.
 - `body.js`: the dancers, where each one is (`root()`), and their bodies, legs and feet (`body()`).

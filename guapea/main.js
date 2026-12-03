@@ -15,6 +15,7 @@ import { OUTLINE, body, build, dancers, follows, leads } from './body.js';
 import { arm, drawDancer, spr, spring } from './draw.js';
 import { GUAPEA } from './figures/guapea.js';
 import { centerText, drawText, textWidth } from './font.js';
+import { KEY, LEVEL, drawKeys, drawProgress, drawResults, prefs, pressKey, run, score, startRueda, stopRueda, updateRueda } from './game.js';
 import { clapHands, crossPrep, hands, palms, reach, shineHands, sparks } from './hands.js';
 import { P, SPEC, q } from './knobs.js';
 import { H, OY, TAU, TO_CAM, W, depth, mod, proj, v3 } from './math.js';
@@ -57,7 +58,7 @@ function onBeat(k) {
   }
   if (fig.whoosh?.includes(c)) music.sfx('whoosh');
   const done = callAt(m - 1);
-  if (c === 0 && done && done.bar === MOVES[done.id].bars.length - 1) {
+  if (c === 0 && done && done.bar === MOVES[done.id].bars.length - 1 && !run) {
     music.sfx('perfect');
     shake = 0.6;
     for (const d of [me, me.lead ? follows[mod(shiftBefore(m), leads.length)] : leads[mod(-shiftBefore(m), leads.length)]]) puff(d.pose.ankleO, 10, '#f0d0a0', 30);
@@ -105,6 +106,26 @@ function start() {
   if (state.muted) music.out.gain.value = 0;
 }
 
+// R: dance a rueda (game.js), from the title too.
+function dance() {
+  if (state.mode === 'title') start();
+  startRueda(music.beat());
+  music.sfx('select');
+}
+// What the rueda game says happened this frame: the caller's calls, each
+// move as it's judged, and the end.
+let flash = null; // ¡ESO! or ¡UY! over the keys, as a move is judged
+function rueda(b) {
+  for (const ev of updateRueda(b, 60 / music.bpm)) {
+    if (ev.call) shout(MOVES[ev.call].say);
+    if (ev.judged) {
+      flash = { ok: ev.judged.ok, at: b };
+      music.sfx(ev.judged.ok ? 'perfect' : 'nope');
+      if (ev.judged.ok) { shake = 0.6; puff(player().pose.ankleO, 10, '#f0d0a0', 30); }
+    }
+  }
+}
+
 // ------------------------------------------------------------ frame
 const canvas = document.getElementById('screen');
 const ctx = canvas.getContext('2d');
@@ -147,9 +168,11 @@ function frame(now) {
   poseAll(b, frozen !== null ? 0 : dt);
   if (frozen === null && lastB !== null && b - lastB < 4) for (let k = Math.floor(lastB) + 1; k <= Math.floor(b); k++) onBeat(k);
   if (frozen === null && music.ctx) scheduleClaps(b);
+  if (frozen === null) rueda(b);
   lastB = b;
   render(b, dt);
   syncLibrary(b);
+  syncGame();
 }
 
 function render(b, dt) {
@@ -274,9 +297,13 @@ function hud(b, t, cnt) {
     if (key && !cur) { ctx.fillStyle = '#f0b020'; ctx.fillRect(x + 1, y0 + 16, cw - 4, 2); }
     drawText(ctx, String(n + 1), x + 3, y0 + 2 - (cur ? 2 : 0), cur ? OUTLINE : pause ? '#7a6060' : key ? '#f8d040' : CREAM, 2, null);
   }
+  drawKeys(ctx, b, x0, y0 - 22, cw);
+  if (flash && b - flash.at < 1.5) centerText(ctx, flash.ok ? '¡ESO!' : '¡UY!', y0 - 40, flash.ok ? GOLD : '#ff7a6a', 2, OUTLINE);
+  drawProgress(ctx);
+  drawResults(ctx);
   drawText(ctx, `1P ${state.role === 'lead' ? 'LEAD' : 'FOLLOW'}`, 8, H - 20, GOLD[2], 1, OUTLINE);
   drawText(ctx, state.half ? '½× PRÁCTICA' : '', 8, H - 10, '#a8e878', 1, OUTLINE);
-  const idle = !next && (!now || now.loop) && b - Math.max(state.calledAt, state.startedAt) > 12;
+  const idle = !run && !next && (!now || now.loop) && b - Math.max(state.calledAt, state.startedAt) > 12;
   if (idle && Math.floor(b * 2) % 2 === 0) centerText(ctx, `SPACE: CALL ¡${MOVES[state.move].name}!`, H - 33, CREAM, 1, OUTLINE);
   if (b - state.startedAt < 4 && b - state.startedAt >= 0) centerText(ctx, '¡A BAILAR!', 12, GOLD, 4, OUTLINE, { shadow: OUTLINE });
 }
@@ -290,7 +317,7 @@ function title(b) {
   const sel = (role, text, x) => drawText(ctx, text, x, H - 34, state.role === role ? (blink ? GOLD : '#f8d040') : '#7a6a60', 2, OUTLINE);
   sel('lead', '◄ LEAD', ROLE_HIT.lead[0]);
   sel('follow', 'FOLLOW ►', ROLE_HIT.follow[0]);
-  if (blink) centerText(ctx, 'PRESS SPACE OR CLICK TO DANCE', H - 12, CREAM, 1, OUTLINE);
+  if (blink) centerText(ctx, 'SPACE: DANCE · R: DANCE A RUEDA', H - 12, CREAM, 1, OUTLINE);
   drawText(ctx, 'T: TUNE THE FEEL', W - 8 - textWidth('T: TUNE THE FEEL'), 8, '#c0a888', 1, OUTLINE);
 }
 
@@ -315,7 +342,7 @@ function buildLibrary(st) {
   list.innerHTML = '';
   ids.map((id) => MOVES[id]).forEach((mv, i) => {
     const li = document.createElement('li');
-    li.innerHTML = `<button type="button" data-move="${mv.id}"><kbd${i < 10 ? '' : ' class="none"'}>${i < 10 ? (i + 1) % 10 : '&nbsp;'}</kbd><b>${mv.name}</b><i></i><small>${mv.blurb}</small></button>`;
+    li.innerHTML = `<button type="button" data-move="${mv.id}"><kbd${i < 10 ? '' : ' class="none"'}>${i < 10 ? (i + 1) % 10 : '&nbsp;'}</kbd><b>${mv.name}</b><i></i>${mv.keys ? `<code>${mv.keys}</code>` : ''}<small>${mv.blurb}</small></button>`;
     li.querySelector('button').addEventListener('click', (e) => { e.currentTarget.blur(); select(mv.id); });
     list.appendChild(li);
   });
@@ -346,6 +373,15 @@ function setRole(role) { state.role = role; }
 addEventListener('keydown', (e) => {
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === 'INPUT') return;
   const k = e.code, ids = available(libState);
+  if (k === 'KeyR' || (run?.over && (k === 'Space' || k === 'Enter'))) { e.preventDefault(); return dance(); }
+  if (k === 'Escape' && run) return stopRueda();
+  if (run && !run.over) {
+    // The key's beat when it was pressed, which may be a little before this
+    // runs.
+    if (KEY[k]) { e.preventDefault(); pressKey(KEY[k], music.beat() - ((performance.now() - e.timeStamp) / 1000) * (music.bpm / 60), 60 / music.bpm); return; }
+    if (k === 'KeyK') { prefs.showKeys = !prefs.showKeys; return; }
+    if (!['KeyM', 'KeyS', 'KeyT'].includes(k)) return;
+  }
   if (k === 'Space' || k === 'Enter' || k === 'KeyZ') { e.preventDefault(); call(); }
   else if (k === 'ArrowLeft' || k === 'KeyA') setRole('lead');
   else if (k === 'ArrowRight' || k === 'KeyD') setRole('follow');
@@ -365,8 +401,27 @@ canvas.addEventListener('pointerdown', (e) => {
   if (state.mode === 'title' && y > H - 48) {
     for (const [role, [x0, x1]] of Object.entries(ROLE_HIT)) if (x >= x0 && x <= x1) return setRole(role);
   }
-  call();
+  if (run?.over) return dance();
+  if (!run) call();
 });
+
+// The rueda button over the moves list, and what it says.
+const gameBox = document.getElementById('game'), playBtn = document.getElementById('play');
+playBtn.addEventListener('click', (e) => { e.currentTarget.blur(); if (run && !run.over) stopRueda(); else dance(); });
+let gameKey = '';
+function syncGame() {
+  const names = LEVEL.moves.map((id) => MOVES[id].name.toLowerCase()), list = `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+  const [button, text] = !run
+    ? ['▶ DANCE A RUEDA', `Beginner: the caller mixes the ${list}. Dance each one with its keys, an arrow or SPACE (a clap) on its counts from its 1. K hides the keys.`]
+    : run.over
+      ? ['▶ DANCE AGAIN', `${score()} of ${run.calls.length} moves right.`]
+      : ['■ STOP', `Move ${Math.max(1, run.calls.length)} of ${run.plan.length}, ${score()} right. K ${prefs.showKeys ? 'hides' : 'shows'} the keys, Esc stops.`];
+  const key = button + text;
+  if (key === gameKey) return;
+  gameKey = key;
+  playBtn.innerHTML = `${button}<kbd>${run && !run.over ? 'ESC' : 'R'}</kbd>`;
+  gameBox.querySelector('p').textContent = text;
+}
 
 // ------------------------------------------------------------ tune panel
 const panel = document.getElementById('tune');
@@ -435,5 +490,5 @@ fit();
 // For the tools (tools/): pose poses everyone for a beat right away, without
 // drawing; only picks the dancers to draw; proj is the screen position of a
 // point on the floor plan.
-window.rueda = { P, state, music, timeline, moves: MOVES, leads: () => leads, follows: () => follows, seek: (b) => { frozen = b; }, call, pose: (b) => poseAll(b, 0), only: (f) => { only = f; }, proj };
+window.rueda = { P, state, music, timeline, moves: MOVES, leads: () => leads, follows: () => follows, seek: (b) => { frozen = b; }, call, pose: (b) => poseAll(b, 0), only: (f) => { only = f; }, proj, game: () => run };
 requestAnimationFrame(frame);

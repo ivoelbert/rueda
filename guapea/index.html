@@ -29,6 +29,14 @@
   #moves i { font-style: normal; font-size: 10px; color: #1c1016; background: #a8e878; padding: 0 4px; letter-spacing: 0.1em; }
   #moves i:empty { display: none; }
   #moves small { grid-column: 1 / -1; color: #c0a888; font-size: 11px; letter-spacing: 0; font-weight: 400; line-height: 1.35; }
+  #moves code { grid-column: 1 / -1; font: 900 13px "Courier New", monospace; letter-spacing: 0.2em; color: #f2e6cc; }
+
+  /* The rueda game: dance the caller's moves with the keys. */
+  #game { margin: 0 0 12px; }
+  #play { width: 100%; padding: 9px; font-size: 13px; color: #1c1016; background: #f8d040; border: 0; box-shadow: 3px 3px 0 #000; }
+  #play:hover { background: #ffe890; }
+  #play kbd { margin-left: 6px; background: #1c1016; color: #f8d040; }
+  #game p { margin: 8px 0 0; color: #c0a888; font-size: 11px; }
   #moves .keys { margin-top: auto; padding-top: 12px; color: #8a7868; font-size: 11px; }
   #moves .keys b { font-size: 11px; color: #c0a888; letter-spacing: 0.06em; }
 
@@ -57,11 +65,12 @@
 </head>
 <body>
 <aside id="moves">
+  <div id="game"><button type="button" id="play"></button><p></p></div>
   <h2>MOVES</h2>
   <p>Pick a move, then press SPACE. The rueda dances it from the next 1.</p>
   <h3 id="avail"></h3>
   <ol></ol>
-  <div class="keys"><b>SPACE</b> call it · <b>▲ ▼</b> or <b>0-9</b> pick · <b>◄ ►</b> lead/follow · <b>S</b> ½× speed · <b>M</b> mute · <b>T</b> tune</div>
+  <div class="keys"><b>R</b> dance a rueda · <b>SPACE</b> call it · <b>▲ ▼</b> or <b>0-9</b> pick · <b>◄ ►</b> lead/follow · <b>S</b> ½× speed · <b>M</b> mute · <b>T</b> tune</div>
 </aside>
 <main id="stage"><canvas id="screen" width="400" height="225"></canvas></main>
 <button id="tuneBtn" title="T">TUNE</button>

@@ -1,0 +1,169 @@
+// The rueda game: you are one of the dancers. A caller calls moves on 5, and
+// you dance each one with its keys (moves.js): an arrow or SPACE (a clap) on
+// each of its counts from its 1. A key counts within WINDOW seconds of its
+// count; a move is right when every key is on its count and nothing is
+// pressed between them or on a count with nothing to press. Keys pressed in
+// the guapea between moves don't count.
+//
+// This is the first prototype: one level, its keys shown over the count
+// strip (K hides them), and the score at the end.
+
+import { OUTLINE } from './body.js';
+import { centerText, drawText, textWidth } from './font.js';
+import { H, W } from './math.js';
+import { MOVES } from './moves.js';
+import { CREAM, GOLD } from './plaza.js';
+import { stateAt, timeline } from './timeline.js';
+
+export const WINDOW = 0.1; // seconds either side of the count
+// The caller calls a little before the 5, so the voice lands on it.
+const CALL_AT = 3.75;
+export const LEVEL = { name: 'BEGINNER', moves: ['dame', 'enchufla', 'pelota1'], calls: 6 };
+export const KEY = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: '*' };
+
+// A move's keys as [count from its first 1, sign].
+export const keysOf = (id) => [...(MOVES[id].keys ?? '').replace(/ /g, '')].flatMap((s, c) => (s === '·' ? [] : [[c, s]]));
+
+// The rueda being danced: plan, the moves the caller will call; calls, the
+// ones called so far, each with its keys (targets) as you've danced them
+// (got: hit, wrong or miss) and the keys pressed out of place (wrong);
+// nextAt, the measure the next move starts on.
+export let run = null;
+export const prefs = { showKeys: true };
+
+// A plan with every move of the level once, in a random order, then random
+// ones, never the same twice in a row.
+function plan({ moves, calls }) {
+  const out = [...moves];
+  for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
+  while (out.length < calls) { const pick = moves.filter((id) => id !== out.at(-1)); out.push(pick[Math.floor(Math.random() * pick.length)]); }
+  return out.slice(0, calls);
+}
+
+// Starts a rueda at beat b. Calls not danced yet are dropped; a move already
+// under way finishes, and out of arriba or adentro y afuera the rueda goes
+// back to the guapea with a dile que no. The first call comes on the 5 of
+// the guapea bar after.
+export function startRueda(b) {
+  const m = Math.floor(b / 8), from = m + (b - m * 8 >= 4 ? 2 : 1);
+  for (const k of [...timeline.keys()]) if (k >= from) timeline.delete(k);
+  let at = from;
+  for (const [k, id] of timeline) if (!MOVES[id].loop) at = Math.max(at, k + MOVES[id].bars.length);
+  if (stateAt(at) !== 'guapea') timeline.set(at++, 'dilequeno');
+  run = { level: LEVEL, plan: plan(LEVEL), calls: [], nextAt: at + 1, over: false, said: null };
+}
+export function stopRueda() { run = null; }
+
+// Moves the rueda on to beat b (secPerBeat: the tempo). Returns what happened,
+// for the sounds: { call: id }, { judged: call } and { over: true }.
+export function updateRueda(b, secPerBeat) {
+  if (!run || run.over) return [];
+  const ev = [], m = Math.floor(b / 8), t = b - m * 8, w = WINDOW / secPerBeat;
+  if (run.calls.length < run.plan.length) {
+    if (m >= run.nextAt) run.nextAt = m + 1; // too late for that one (the page was in the background)
+    if (m + 1 === run.nextAt && t >= CALL_AT) {
+      const id = run.plan[run.calls.length];
+      timeline.set(run.nextAt, id);
+      run.calls.push({ id, m: run.nextAt, targets: keysOf(id).map(([c, sign]) => ({ beat: run.nextAt * 8 + c, sign, got: null })), wrong: [], ok: null });
+      run.nextAt += MOVES[id].bars.length + 1; // a bar of guapea between moves
+      ev.push({ call: id });
+    }
+  }
+  // A key whose count has gone by is missed; a move is judged once its keys are.
+  for (const c of run.calls) {
+    if (c.ok !== null) continue;
+    for (const tg of c.targets) if (tg.got === null && b > tg.beat + w) tg.got = 'miss';
+    if (c.targets.every((tg) => tg.got)) {
+      c.ok = c.targets.every((tg) => tg.got === 'hit') && !c.wrong.length;
+      ev.push({ judged: c });
+    }
+  }
+  // Over once the last move has danced its last bar.
+  const last = run.calls.at(-1);
+  if (run.calls.length === run.plan.length && last.ok !== null && m >= last.m + MOVES[last.id].bars.length) {
+    run.over = true;
+    ev.push({ over: true });
+  }
+  return ev;
+}
+
+// A key pressed at beat pb: it takes the nearest key still to dance within
+// the window, right or wrong. Anywhere else within a move's keys it's a
+// mistake. Returns 'hit', 'wrong' or null (it didn't count).
+export function pressKey(sign, pb, secPerBeat) {
+  if (!run || run.over) return null;
+  const w = WINDOW / secPerBeat;
+  let best = null;
+  for (const c of run.calls) if (c.ok === null) for (const tg of c.targets) {
+    if (tg.got === null && Math.abs(pb - tg.beat) <= w && (!best || Math.abs(pb - tg.beat) < Math.abs(pb - best.beat))) best = tg;
+  }
+  if (best) {
+    best.got = best.sign === sign ? 'hit' : 'wrong';
+    best.pressed = sign;
+    return best.got;
+  }
+  const c = run.calls.find((c) => c.ok === null && c.targets.length && pb >= c.targets[0].beat - w && pb <= c.targets.at(-1).beat + w);
+  if (!c) return null;
+  c.wrong.push({ beat: pb, sign });
+  return 'wrong';
+}
+
+export const score = () => run.calls.filter((c) => c.ok).length;
+
+// ------------------------------------------------------------ drawing
+const HIT = ['#1c4a1c', '#a8e878'], BAD = ['#5a1418', '#ff7a6a'], TODO = ['#2e1c20', '#f2e6cc'];
+
+// The keys over the count strip (8 boxes cw px apart from x0, top y). Box n
+// shows count n of the bar that has it within the 2 counts behind b and the
+// 6 ahead, so the next move's keys show up behind the cursor once it's
+// called; with no key there, what you danced on that count in the bar before
+// stays. Keys still to dance show only with prefs.showKeys; what you pressed
+// always shows, green if it was right and red if not, and a missed key is a
+// red ×.
+export function drawKeys(ctx, b, x0, y, cw) {
+  if (!run) return;
+  const targets = new Map(), wrong = new Map();
+  for (const c of run.calls) {
+    for (const tg of c.targets) targets.set(tg.beat, tg);
+    for (const p of c.wrong) wrong.set(Math.round(p.beat), p);
+  }
+  const has = (beat) => targets.has(beat) || wrong.has(beat);
+  for (let n = 0; n < 8; n++) {
+    const ahead = n + 8 * Math.ceil((b - 2 - n) / 8), beat = has(ahead) ? ahead : ahead - 8, tg = targets.get(beat), x = x0 + n * cw;
+    let look = null, sign = null;
+    if (wrong.has(beat) && (!tg || tg.got === 'hit')) { look = BAD; sign = wrong.get(beat).sign; }
+    else if (tg?.got === 'hit') { look = HIT; sign = tg.sign; }
+    else if (tg?.got === 'wrong') { look = BAD; sign = tg.pressed; }
+    else if (tg?.got === 'miss') { look = BAD; sign = '×'; }
+    else if (tg && prefs.showKeys) { look = TODO; sign = tg.sign; }
+    if (!look) continue;
+    ctx.fillStyle = OUTLINE; ctx.fillRect(x, y, cw - 2, 19);
+    ctx.fillStyle = look[0]; ctx.fillRect(x + 1, y + 1, cw - 4, 17);
+    drawText(ctx, sign, x + 3, y + 3, look[1], 2, null);
+  }
+}
+
+// How it's going, under the move's name.
+export function drawProgress(ctx) {
+  if (!run || run.over) return;
+  drawText(ctx, `${run.level.name} · MOVE ${Math.max(1, run.calls.length)}/${run.plan.length} · ${score()} RIGHT`, 9, 34, '#c0a888', 1, OUTLINE);
+  if (!prefs.showKeys) drawText(ctx, 'KEYS HIDDEN (K)', 9, 44, '#8a7868', 1, OUTLINE);
+}
+
+// The score at the end, over the circle.
+export function drawResults(ctx) {
+  if (!run?.over) return;
+  const rows = run.calls, h = 58 + rows.length * 10, y0 = Math.round((H - h) / 2) - 8, w = 200, x0 = (W - w) / 2;
+  ctx.fillStyle = OUTLINE; ctx.fillRect(x0 - 3, y0 - 3, w + 6, h + 6);
+  ctx.fillStyle = '#1c1016'; ctx.fillRect(x0, y0, w, h);
+  ctx.fillStyle = '#e8b048'; ctx.fillRect(x0, y0, w, 2); ctx.fillRect(x0, y0 + h - 2, w, 2);
+  const all = score() === rows.length;
+  centerText(ctx, `RUEDA · ${run.level.name}`, y0 + 8, GOLD, 1, OUTLINE);
+  centerText(ctx, all ? '¡PERFECTA!' : `${score()} OF ${rows.length} RIGHT`, y0 + 20, all ? GOLD : CREAM, 2, OUTLINE);
+  rows.forEach((c, i) => {
+    const yy = y0 + 40 + i * 10, mark = c.ok ? 'RIGHT' : 'MISSED';
+    drawText(ctx, MOVES[c.id].name, x0 + 24, yy, CREAM, 1, OUTLINE);
+    drawText(ctx, mark, x0 + w - 24 - textWidth(mark), yy, c.ok ? '#a8e878' : '#ff7a6a', 1, OUTLINE);
+  });
+  centerText(ctx, 'R: DANCE AGAIN · ESC: BACK', y0 + h - 12, '#c0a888', 1, OUTLINE);
+}

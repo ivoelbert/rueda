@@ -7,14 +7,22 @@ import { DILE_QUE_NO, EXHIBELA, SETENTA_CORRIDO, SETENTA_DILE, SETENTA_ENCHUFLA,
 // The moves library, in the order the list shows them. A move is called on
 // 5, starts on the next 1 and dances its bars, one figure (figures/) per 8
 // counts, then goes back to the guapea, or on into its loop.
+//
+// keys: what you press to dance it in the rueda game (game.js), one sign a
+// count from its first 1: an arrow, * for a clap (SPACE), or · for nothing,
+// with a space between bars. The dile que no and the dame a move ends in
+// usually have none.
 
 export const MOVES = {
   dame: {
     id: 'dame', name: 'DAME', say: '¡Dame!', bars: [DAME],
+    // To the girl on your right, take her, turn back left as she crosses, home.
+    keys: '→·↑·←·↓·',
     blurb: 'Dile que no with the girl on your right. The girls move on one place, so everyone has a new partner.',
   },
   enchufla: {
     id: 'enchufla', name: 'ENCHUFLA', say: '¡Enchufla!', bars: [ENCHUFLA, DAME_AFTER_ENCHUFLA],
+    keys: '←↓→·→↓←·',
     blurb: 'She turns under his arm and they swap places, then he walks on to the girl on his right for a dame. Everyone has a new partner.',
   },
   doble: {
@@ -39,6 +47,7 @@ export const MOVES = {
   },
   pelota1: {
     id: 'pelota1', name: 'PELOTA UNO', say: '¡Pelota uno!', bars: [PELOTA_1, DAME_AFTER_ENCHUFLA],
+    keys: '←↓→·→↓*·', // the enchufla's, with the clap on 7
     blurb: 'An enchufla, and everyone claps on 7 on the way to the new partner. Then the dame. Everyone has a new partner.',
   },
   pelota2: {
